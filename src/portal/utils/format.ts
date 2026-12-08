@@ -1,8 +1,10 @@
 // All dates are displayed in America/Chicago timezone.
+import { dayKey, parseInstant } from '../lib/dates';
+
 const TZ = 'America/Chicago';
 
 export function formatDate(dateStr: string): string {
-  const date = new Date(dateStr + 'T00:00:00');
+  const date = parseInstant(dateStr);
   return date.toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
@@ -12,7 +14,7 @@ export function formatDate(dateStr: string): string {
 }
 
 export function formatEventDate(dateStr: string): string {
-  const date = new Date(dateStr);
+  const date = parseInstant(dateStr);
   return date.toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
@@ -24,9 +26,9 @@ export function formatEventDate(dateStr: string): string {
 }
 
 export function formatEventTimeRange(start: string, end: string): string {
-  const s = new Date(start);
-  const e = end ? new Date(end) : null;
-  if (e && s.toDateString() === e.toDateString()) {
+  const s = parseInstant(start);
+  const e = end ? parseInstant(end) : null;
+  if (e && dayKey(start) === dayKey(end)) {
     return `${s.toLocaleDateString('en-US', {
       weekday: 'long',
       month: 'long',
@@ -48,7 +50,7 @@ export function formatEventTimeRange(start: string, end: string): string {
 }
 
 export function formatTime(dateStr: string): string {
-  const date = new Date(dateStr);
+  const date = parseInstant(dateStr);
   return date.toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
@@ -57,7 +59,7 @@ export function formatTime(dateStr: string): string {
 }
 
 export function formatMonthDay(dateStr: string): string {
-  const date = new Date(dateStr);
+  const date = parseInstant(dateStr);
   return date.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -66,7 +68,7 @@ export function formatMonthDay(dateStr: string): string {
 }
 
 export function formatWeekday(dateStr: string): string {
-  const date = new Date(dateStr);
+  const date = parseInstant(dateStr);
   return date.toLocaleDateString('en-US', {
     weekday: 'short',
     timeZone: TZ,
@@ -74,7 +76,7 @@ export function formatWeekday(dateStr: string): string {
 }
 
 export function formatWeekdayLong(dateStr: string): string {
-  const date = new Date(dateStr);
+  const date = parseInstant(dateStr);
   return date.toLocaleDateString('en-US', {
     weekday: 'long',
     timeZone: TZ,
@@ -93,7 +95,7 @@ export function getShortMonthName(monthIndex: number): string {
 
 /** Get the day-of-month from an ISO datetime string in Chicago timezone. */
 export function getDayInTZ(dateStr: string): number {
-  const d = new Date(dateStr);
+  const d = parseInstant(dateStr);
   return parseInt(
     d.toLocaleDateString('en-US', { day: 'numeric', timeZone: TZ }),
   );
@@ -101,7 +103,7 @@ export function getDayInTZ(dateStr: string): number {
 
 /** Get YYYY-MM from an ISO datetime in Chicago timezone. */
 export function getYearMonthInTZ(dateStr: string): string {
-  const d = new Date(dateStr);
+  const d = parseInstant(dateStr);
   const parts = d
     .toLocaleDateString('en-US', {
       year: 'numeric',
@@ -114,7 +116,7 @@ export function getYearMonthInTZ(dateStr: string): string {
 
 /** Convert an ISO datetime to the date-only ISO string in Chicago tz. */
 export function toDateOnlyInTZ(dateStr: string): string {
-  const d = new Date(dateStr);
+  const d = parseInstant(dateStr);
   const parts = d
     .toLocaleDateString('en-US', {
       year: 'numeric',

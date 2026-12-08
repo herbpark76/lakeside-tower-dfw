@@ -14,7 +14,7 @@ import {
 } from '../components/formStyles';
 import { useAuth, type PortalUser } from '../auth/AuthContext';
 import { dataSource, useAnnouncement } from '../data/hooks';
-import { formatDateTimeInTZ, toChicagoISO } from '../lib/dates';
+import { formatDateTimeInTZ, toChicagoISO, parseInstant } from '../lib/dates';
 import { isAnnouncementScheduled } from '../utils/announcementRules';
 import { addDays, todayKey } from '../utils/serviceRules';
 import { formatDate } from '../utils/format';
@@ -36,7 +36,7 @@ function AnnouncementForm({ user, existing }: { user: PortalUser; existing?: Ann
   const scheduledDate = existing?.scheduledAt ? existing.publishedAt : '';
   const scheduledTime =
     existing?.scheduledAt && scheduledNow
-      ? new Date(existing.scheduledAt).toLocaleTimeString('en-GB', {
+      ? parseInstant(existing.scheduledAt).toLocaleTimeString('en-GB', {
           hour: '2-digit',
           minute: '2-digit',
           timeZone: 'America/Chicago',
@@ -71,7 +71,7 @@ function AnnouncementForm({ user, existing }: { user: PortalUser; existing?: Ann
     if (!alreadyPublished && when === 'schedule') {
       if (!date || !time) return setError('Please choose a date and time to publish.');
       scheduledAt = toChicagoISO(date, time);
-      if (new Date(scheduledAt).getTime() <= Date.now()) {
+      if (parseInstant(scheduledAt).getTime() <= Date.now()) {
         return setError('The scheduled time needs to be in the future. Choose "Publish now" to post it right away.');
       }
       publishedAt = date;

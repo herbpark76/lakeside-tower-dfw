@@ -5,9 +5,89 @@
 const TZ = 'America/Chicago';
 const PAD = (n: number) => String(n).padStart(2, '0');
 
+// ---------------------------------------------------------------------------
+// Reading and writing Central time without depending on the DEVICE's time zone.
+//
+// Never build a Date from a string without an offset (e.g. new Date('2026-12-20T09:00'))
+// and never use getHours()/setHours(): both use the device's zone, which differs
+// between residents' phones (Central) and test machines (often UTC).
+// ---------------------------------------------------------------------------
+
+const WALL_FMT = new Intl.DateTimeFormat('en-US', {
+  timeZone: TZ,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/** Chicago's UTC offset in minutes (-360 in CST, -300 in CDT) at a given instant. */
+function chicagoOffsetMinutes(ms: number): number {
+  const parts = WALL_FMT.formatToParts(new Date(ms));
+  const get = (type: string) => parseInt(parts.find((p) => p.type === type)?.value ?? '0', 10);
+  const wallAsUTC = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'));
+  return Math.round((wallAsUTC - Math.floor(ms / 1000) * 1000) / 60000);
+}
+
+/**
+ * Treat a date ("2026-12-20") and time ("09:00") as Central wall-clock time and
+ * return the UTC offset that applies then. Handles CST and CDT. At the spring-forward
+ * gap (2:00–2:59 AM, which doesn't exist) the result moves forward an hour; at the
+ * fall-back overlap (1:00–1:59 AM, which happens twice) the first, CDT, one is used.
+ */
+function chicagoOffsetForWall(date: string, time: string): number {
+  const [y, m, d] = date.split('-').map(Number);
+  const [h, mi] = (time || '00:00').split(':').map(Number);
+  const wallAsUTC = Date.UTC(y, m - 1, d, h || 0, mi || 0);
+  const first = chicagoOffsetMinutes(wallAsUTC);
+  const second = chicagoOffsetMinutes(wallAsUTC - first * 60000);
+  return second;
+}
+
+function formatOffset(offsetMin: number): string {
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  return `${sign}${PAD(Math.floor(abs / 60))}:${PAD(abs % 60)}`;
+}
+
+/**
+ * Convert a date + time entered as Central time to an ISO string with the right
+ * America/Chicago offset. Gives the same answer on every device, whatever its zone.
+ * "2026-12-20" + "09:00" → "2026-12-20T09:00:00-06:00"
+ * "2026-07-04" + "18:00" → "2026-07-04T18:00:00-05:00"
+ */
+export function toChicagoISO(date: string, time: string): string {
+  if (!date) return '';
+  const hhmm = (time || '00:00').slice(0, 5);
+  return `${date}T${hhmm}:00${formatOffset(chicagoOffsetForWall(date, hhmm))}`;
+}
+
+/**
+ * Turn any date string the portal stores into an exact moment, the same way on
+ * every device:
+ *  - with an offset or Z ("…T09:00:00-06:00"): read as given;
+ *  - with a time but no offset ("2026-12-20T09:00"): read as Central time;
+ *  - date only ("2026-12-20"): noon Central that day, so it stays on that date.
+ */
+export function parseInstant(iso: string): Date {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return new Date(toChicagoISO(iso, '12:00'));
+  if (/(Z|[+-]\d{2}:?\d{2})$/i.test(iso)) return new Date(iso);
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso);
+  if (m) return new Date(toChicagoISO(m[1], m[2]));
+  return new Date(iso);
+}
+
+/** Today's date in Chicago as YYYY-MM-DD. */
+export function chicagoTodayKey(now: Date = new Date()): string {
+  return dayKey(now.toISOString());
+}
+
 /** Parse an ISO datetime string (or date-only) and return its parts in Chicago tz. */
 function tzParts(iso: string): { year: number; month: number; day: number; weekday: number } {
-  const d = new Date(iso);
+  const d = parseInstant(iso);
   const fmt = new Intl.DateTimeFormat('en-US', {
     timeZone: TZ,
     year: 'numeric',
@@ -77,7 +157,7 @@ export function weekdayInTZ(iso: string): number {
 
 /** Format an ISO datetime as a short time in Chicago tz. */
 export function formatTimeInTZ(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', {
+  return parseInstant(iso).toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: TZ,
@@ -86,7 +166,7 @@ export function formatTimeInTZ(iso: string): string {
 
 /** Format an ISO datetime as a short month + day in Chicago tz (e.g. "Oct 3"). */
 export function formatMonthDayInTZ(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
+  return parseInstant(iso).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     timeZone: TZ,
@@ -95,15 +175,15 @@ export function formatMonthDayInTZ(iso: string): string {
 
 /** Format an ISO date string as a short weekday in Chicago tz (e.g. "Sat"). */
 export function formatWeekdayInTZ(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
+  return parseInstant(iso).toLocaleDateString('en-US', {
     weekday: 'short',
     timeZone: TZ,
   });
 }
 
-/** Format a date-only ISO string (YYYY-MM-DD) as a long date (e.g. "October 3, 2026"). */
+/** Format a date (YYYY-MM-DD, or a full datetime) as a long date (e.g. "October 3, 2026"). */
 export function formatDateLong(iso: string): string {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('en-US', {
+  return parseInstant(iso).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
     year: 'numeric',
@@ -111,47 +191,9 @@ export function formatDateLong(iso: string): string {
   });
 }
 
-/**
- * Convert a local date+time (as entered in the editor) to an ISO string
- * with the America/Chicago offset, so it displays correctly in any timezone.
- * Input: "2026-10-22" + "18:00" → "2026-10-22T18:00:00-05:00" (or -06:00 in DST).
- */
-export function toChicagoISO(date: string, time: string): string {
-  if (!date) return '';
-  const dt = new Date(`${date}T${time || '00:00'}:00`);
-  // Use Intl to determine the offset at this instant in Chicago
-  const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: TZ,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  });
-  const parts = formatter.formatToParts(dt);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '0';
-  const chicagoDate = new Date(
-    parseInt(get('year'), 10),
-    parseInt(get('month'), 10) - 1,
-    parseInt(get('day'), 10),
-    parseInt(get('hour'), 10) === 24 ? 0 : parseInt(get('hour'), 10),
-    parseInt(get('minute'), 10),
-    parseInt(get('second'), 10),
-  );
-  const offsetMs = chicagoDate.getTime() - dt.getTime();
-  const offsetMin = Math.round(offsetMs / 60000);
-  const sign = offsetMin >= 0 ? '+' : '-';
-  const absMin = Math.abs(offsetMin);
-  const offHours = String(Math.floor(absMin / 60)).padStart(2, '0');
-  const offMins = String(absMin % 60).padStart(2, '0');
-  return `${date}T${time || '00:00'}:00${sign}${offHours}:${offMins}`;
-}
-
 /** Format an ISO datetime as a long weekday + month + day in Chicago tz. */
 export function formatWeekdayLongInTZ(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
+  return parseInstant(iso).toLocaleDateString('en-US', {
     weekday: 'long',
     timeZone: TZ,
   });
@@ -164,8 +206,8 @@ export function getMonthName(monthIndex: number): string {
 
 /** Format an ISO datetime range as a human-readable string in Chicago tz. */
 export function formatEventRange(start: string, end: string | undefined): string {
-  const s = new Date(start);
-  const e = end ? new Date(end) : null;
+  const s = parseInstant(start);
+  const e = end ? parseInstant(end) : null;
   const sDate = s.toLocaleDateString('en-US', {
     weekday: 'long', month: 'long', day: 'numeric', timeZone: TZ,
   });
@@ -187,7 +229,7 @@ export function formatEventRange(start: string, end: string | undefined): string
 
 /** "Sunday, December 13, 9:00 AM" in Chicago tz. */
 export function formatDateTimeInTZ(iso: string): string {
-  return new Date(iso).toLocaleString('en-US', {
+  return parseInstant(iso).toLocaleString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',

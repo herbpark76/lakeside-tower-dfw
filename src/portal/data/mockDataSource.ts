@@ -40,7 +40,7 @@ import { mockAmenityStatus } from '../mock/amenities';
 import { mockProjects } from '../mock/projects';
 import { mockIssues } from '../mock/issues';
 import { DEFAULT_PREFERENCES } from '../mock/preferences';
-import { dayKey } from '../lib/dates';
+import { dayKey, parseInstant } from '../lib/dates';
 import { mockSpaces } from '../mock/spaces';
 import { mockReservations } from '../mock/reservations';
 import { mockMoves } from '../mock/moves';
@@ -430,7 +430,7 @@ export function createMockDataSource(): PortalDataSource {
       const finalRsvp: Rsvp = { ...rsvp, respondedAt: now };
 
       if (event?.rsvpDeadline) {
-        const deadline = new Date(event.rsvpDeadline);
+        const deadline = parseInstant(event.rsvpDeadline);
         if (new Date(now) > deadline) {
           // RSVPs are closed — return the RSVP unchanged but don't store
           return finalRsvp;
@@ -754,7 +754,7 @@ export function createMockDataSource(): PortalDataSource {
       if (!input.question.trim()) return { ok: false, error: 'Please enter the question.' };
       if (choices.length < 2) return { ok: false, error: 'Please give at least two choices.' };
       if (choices.length > 6) return { ok: false, error: 'A poll can have up to six choices.' };
-      if (!input.closesAt || new Date(input.closesAt).getTime() <= Date.now()) {
+      if (!input.closesAt || parseInstant(input.closesAt).getTime() <= Date.now()) {
         return { ok: false, error: 'Please choose a closing date in the future.' };
       }
       const poll: Poll = {
@@ -781,7 +781,7 @@ export function createMockDataSource(): PortalDataSource {
     ): Promise<ActionResult<PollResponse>> {
       const poll = getPolls().find((p) => p.id === pollId);
       if (!poll) return { ok: false, error: 'That poll no longer exists.' };
-      if (new Date(poll.closesAt).getTime() <= Date.now()) {
+      if (parseInstant(poll.closesAt).getTime() <= Date.now()) {
         return { ok: false, error: 'This poll has closed, so answers can no longer change.' };
       }
       if (!unit) return { ok: false, error: 'Only owners can answer polls (one answer per unit).' };

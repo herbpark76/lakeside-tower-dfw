@@ -1,10 +1,11 @@
 import type { Poll, PollResponse } from '../data/types';
+import { parseInstant } from '../lib/dates';
 
 /** Lakeside Tower has 55 residences; each unit gets one answer per poll. */
 export const TOTAL_UNITS = 55;
 
 export function isPollOpen(poll: Poll, now = Date.now()): boolean {
-  return new Date(poll.closesAt).getTime() > now;
+  return parseInstant(poll.closesAt).getTime() > now;
 }
 
 /** Owners see results early only if the poll allows it. Board and staff always can. */

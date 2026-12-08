@@ -19,7 +19,7 @@ import { PortalLayout } from '../components/PortalLayout';
 import { useAuth } from '../auth/AuthContext';
 import { useAnnouncements, useEvents, useAmenityStatus, useRsvps } from '../data/hooks';
 import { formatDate } from '../utils/format';
-import { formatTimeInTZ } from '../lib/dates';
+import { formatTimeInTZ, parseInstant } from '../lib/dates';
 import { countGoing } from '../utils/rsvpUtils';
 import { TODAY_ISO } from '../utils/dateUtils';
 import type { AmenityStatusType } from '../data/types';
@@ -45,7 +45,7 @@ function AmenityChip({ amenity }: { amenity: { amenity: string; status: AmenityS
 }
 
 function EventCard({ event, headcount, userRsvpStatus, isEvite }: { event: { id: string; title: string; startsAt: string; location: string; rsvpRequired: boolean; category: string }; headcount: number; userRsvpStatus?: string; isEvite: boolean }) {
-  const d = new Date(event.startsAt);
+  const d = parseInstant(event.startsAt);
   return (
     <Link to={`/portal/events/${event.id}`} className="block">
     <div className="flex gap-4 border border-lake/10 bg-white p-4 transition hover:border-brass">

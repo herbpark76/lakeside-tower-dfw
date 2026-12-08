@@ -29,7 +29,7 @@ import {
   useSpaces,
   useVisitors,
 } from '../data/hooks';
-import { formatDateTimeInTZ } from '../lib/dates';
+import { formatDateTimeInTZ, parseInstant } from '../lib/dates';
 import { formatEventDate } from '../utils/format';
 import { countGoing } from '../utils/rsvpUtils';
 import { isAnnouncementScheduled } from '../utils/announcementRules';
@@ -128,7 +128,7 @@ function Dashboard() {
   const now = Date.now();
 
   const upcomingEvents = events.filter((e) => {
-    const t = new Date(e.startsAt).getTime();
+    const t = parseInstant(e.startsAt).getTime();
     return e.status === 'scheduled' && t >= now && t <= now + 14 * DAY_MS;
   });
   const eventKey = upcomingEvents.map((e) => e.id).join(',');
@@ -144,7 +144,7 @@ function Dashboard() {
   }, [eventKey]);
 
   const closingPolls = polls.filter(
-    (p) => isPollOpen(p, now) && new Date(p.closesAt).getTime() <= now + 7 * DAY_MS,
+    (p) => isPollOpen(p, now) && parseInstant(p.closesAt).getTime() <= now + 7 * DAY_MS,
   );
   const pollResponses = usePollResponsesFor(closingPolls.map((p) => p.id));
 
