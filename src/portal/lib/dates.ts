@@ -170,7 +170,7 @@ export function formatEventRange(start: string, end: string | undefined): string
     weekday: 'long', month: 'long', day: 'numeric', timeZone: TZ,
   });
   const sTime = s.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TZ });
-  if (e) {
+  if (e && end) {
     const sameDay = dayKey(start) === dayKey(end);
     if (sameDay) {
       const eTime = e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TZ });

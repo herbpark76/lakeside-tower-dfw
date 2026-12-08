@@ -16,7 +16,7 @@ import { TonightAtTheLake } from '@/components/TonightAtTheLake';
 import { WalkabilitySection } from '@/components/WalkabilityMap';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { JournalIndexPage, JournalPostPage } from '@/components/JournalPages';
-import { journalPosts, formatDate, type JournalPost } from '@/data/journal';
+import { journalPosts, formatDate } from '@/data/journal';
 import { AuthProvider } from '@/portal/auth/AuthContext';
 import { RequireAuth } from '@/portal/auth/RequireAuth';
 import { SignInPage } from '@/portal/pages/SignInPage';
@@ -31,7 +31,7 @@ import { BuildingPage, DocumentsPage, DirectoryPage } from '@/portal/pages/Place
 import { useReveal, useRevealStagger } from '@/hooks/useReveal';
 import { contacts } from '@/data/contacts';
 import { floorPlans, type FloorPlan } from '@/data/floorPlans';
-import { listings, SHOW_LISTINGS, type Listing } from '@/data/listings';
+import { listings, SHOW_LISTINGS } from '@/data/listings';
 import { faqCategories } from '@/data/faq';
 import { facts, timeline, governanceText, boardMembers, SHOW_BOARD_NAMES } from '@/data/about';
 import { SHOW_SAMPLE_MARKERS } from '@/data/draft';
@@ -487,7 +487,7 @@ function PanoramaBand() {
 const stories = [
   ['01', 'The light you come home to.', 'balcony-sunset', '/residences#gallery', 'The light you come home to, a balcony in late summer.'] as const,
   ['02', 'A Saturday without a plan.', 'trail-shoreline', '/journal/northshore-trail-first-timers-guide', 'The Northshore Trail, where it meets the lake.'] as const,
-  ['03', 'The world within reach.', 'village-street', '/location', 'Lakeside Village, the street at the foot of the tower.'] as const,
+  ['03', 'The world within reach.', 'village-street', '/location', 'Lakeside Village, a short walk up the parkway.'] as const,
 ];
 
 function StoriesSection() {
@@ -762,7 +762,7 @@ function OwnersPage() {
 function LocationPage() {
   const places = [
     ['Lakeside Tower', 'The building itself, on the north shore of Lake Grapevine.'],
-    ['Lakeside Village', 'A walkable collection of restaurants and shops at the foot of the tower.'],
+    ['Lakeside Village', 'A collection of restaurants and shops, a twelve-to-sixteen-minute walk up the parkway.'],
     ['Flower Mound', 'The town Lakeside Tower calls home, named for a wildflower-covered mound.'],
     ['Dallas\u2013Fort Worth', 'The metroplex, reachable in under an hour for work, culture, and sport.'],
     ['DFW Airport', 'The airport\u2019s north entrance is about seven minutes away.'],
@@ -821,7 +821,7 @@ function LocationPage() {
                 <em className="font-medium">start close.</em>
               </h2>
               <p className="body-text mt-8 text-lake/70">
-                Lakeside Village begins at the foot of the building. More than a dozen places to eat and drink are within walking distance &mdash; a wine bar, a Texas kitchen, sushi, Tex-Mex, an Italian trattoria, a wood-fired pizzeria, a gelato counter, a movie house that serves dinner. Some evenings the walk home is the best part.
+                Lakeside Village is a twelve-to-sixteen-minute walk up the parkway. More than a dozen places to eat and drink are within walking distance &mdash; a wine bar, a Texas kitchen, sushi, Tex-Mex, an Italian trattoria, a wood-fired pizzeria, a gelato counter, a movie house that serves dinner. Some evenings the walk home is the best part.
               </p>
             </div>
           </Reveal>
@@ -1981,6 +1981,8 @@ export const routes = [
       { path: 'directory', element: <RequireAuth><DirectoryPage /></RequireAuth> },
     ],
   },
+  // Prerendered so the build can emit dist/404.html (see scripts/emit-404.mjs).
+  { path: '/404', element: <NotFoundPage /> },
   { path: '*', element: <NotFoundPage /> },
 ];
 

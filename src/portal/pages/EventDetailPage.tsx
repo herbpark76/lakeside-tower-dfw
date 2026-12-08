@@ -24,8 +24,6 @@ import { formatEventRange, formatTimeInTZ, formatDateLong } from '../lib/dates';
 import {
   countGoing,
   countMaybe,
-  countNotGoing,
-  countWaitlist,
   findUserRsvp,
   countByStatus,
 } from '../utils/rsvpUtils';
@@ -81,7 +79,6 @@ export function EventDetailPage() {
   }, []);
 
   const isStaff = user?.role === 'staff';
-  const isStaffOrBoard = user?.role === 'staff' || user?.role === 'board';
   const isCancelled = event?.status === 'cancelled';
   const isEvite = isEviteEvent(event);
   const isExternalLink = isExternalLinkEvent(event);

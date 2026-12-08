@@ -63,7 +63,7 @@ export const galleryPhotos: GalleryPhoto[] = [
   },
   {
     src: 'village-street',
-    alt: 'The street and storefronts of Lakeside Village at the foot of the tower',
+    alt: 'The street and storefronts of Lakeside Village, a short walk from the tower',
     caption: 'Lakeside Village',
     category: 'The Village',
     orientation: 'portrait',

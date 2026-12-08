@@ -50,7 +50,7 @@ const modules = import.meta.glob('/content/journal/*.md', {
 function loadPosts(): JournalPost[] {
   const posts: JournalPost[] = [];
 
-  for (const [path, raw] of Object.entries(modules)) {
+  for (const raw of Object.values(modules)) {
     const { data, content } = parseFrontMatter(raw);
     if (!data.slug || !data.title) continue;
 

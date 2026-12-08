@@ -6,7 +6,7 @@ import {
   useCallback,
 } from 'react';
 import { ChevronLeft, ChevronRight, X, ArrowDown } from 'lucide-react';
-import { Img, imageRegistry, imageBase } from '@/components/Img';
+import { imageRegistry, imageBase } from '@/components/Img';
 import { Photo } from '@/components/Photo';
 import { useReveal } from '@/hooks/useReveal';
 import {

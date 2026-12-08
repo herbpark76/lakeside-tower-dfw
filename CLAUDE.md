@@ -26,14 +26,14 @@ Website for Lakeside Tower, a 16-story, 55-residence condo high-rise at 2800 Lak
 
 ```
 npm ci                  # install
-npm run build           # production build: regenerates the sitemap, then prerenders every page
+npm run build           # production build: regenerates the sitemap, prerenders every page, writes dist/404.html
 npm run dev             # local dev server
 npm run sample-report   # list placeholder content the board still needs to replace
-npm run typecheck       # TypeScript check (not part of the build — see Known issues)
-npm run lint            # ESLint (not part of the build — see Known issues)
+npm run typecheck       # TypeScript check — should report 0 errors
+npm run lint            # ESLint — should report 0 errors (5 harmless "fast refresh" warnings are expected)
 ```
 
-Last verified build (2026-12-08): passes, **13 pages**, no errors.
+Last verified build (2026-12-08): passes, **14 pages** (13 site pages + the 404 page), no errors. `typecheck` and `lint` are both clean; neither runs as part of the build, so run them yourself before calling work done.
 
 The build rewrites `public/sitemap.xml`, which is a committed file. If you add a page or Journal post, commit the regenerated sitemap with it.
 
@@ -45,7 +45,7 @@ The build rewrites `public/sitemap.xml`, which is a committed file. If you add a
 - `src/hooks/useReveal.ts` — scroll-reveal (per-element observer), used site-wide.
 - `content/journal/*.md` — Journal posts.
 - `src/portal/` — the owner portal demo (see below).
-- `scripts/` — `generate-sitemap.mjs`, `sample-report.mjs`.
+- `scripts/` — `generate-sitemap.mjs`, `sample-report.mjs`, `emit-404.mjs` (moves the prerendered 404 page to `dist/404.html`, where Vercel looks for it).
 - `index.html` / `portal.html` — the two HTML shells. `vercel.json` rewrites `/portal` and `/portal/*` to `portal.html`.
 - Imports use the `@/` alias for `src/` (e.g. `@/components/Seo`).
 
@@ -71,7 +71,7 @@ Sample content is any object in `src/data/*.ts` with `sample: true`. `npm run sa
 - **FAQ** — 11 sample Q&As, accordion, category chips.
 - **About** — facts strip (16 floors / 55 residences are real; 2020 and 5 are sample), timeline "How we got here.", "Owners at the helm.", board roles "Elected by owners, for owners."
 - **Owners** (`/owners`) — public "portal is coming" page. Prerendered but not listed in the sitemap.
-- **Privacy**, and a branded **NotFound** component (see Open items — it isn't served yet).
+- **Privacy**, and a branded **404 page** ("This page has drifted off.") served for any unknown URL.
 
 ## Owner portal (demo phase)
 
@@ -89,8 +89,6 @@ Sample content is any object in `src/data/*.ts` with `sample: true`. `npm run sa
 
 ## Open before launch
 
-- **Location copy contradiction.** "At the foot of the tower/building" appears in four places and contradicts the 12–16 minute walk: `src/App.tsx` (home "Life here" 03 caption, Location Region card, Location body paragraph) and one alt text in `src/data/gallery.ts`.
-- **404 page.** A branded `NotFoundPage` exists in `src/App.tsx`, but the build doesn't output a `404.html`, so Vercel still shows its default 404. Fix: prerender it to `dist/404.html`.
 - **Privacy page** has no effective date and no contact.
 - **Sample content.** Waiting on the board's review worksheet → swap in real info → `npm run sample-report` until it prints 0 → set `SHOW_SAMPLE_MARKERS` to `false`.
 - **Domain.** Waiting on registrar details from the board contact → add in Vercel → Settings → Domains.
@@ -98,8 +96,8 @@ Sample content is any object in `src/data/*.ts` with `sample: true`. `npm run sa
 - **Photos.** Need interior and amenity photos (owner permission for any unit photos).
 - **Minor:** extra empty space under some heroes (e.g. FAQ); small low-contrast "Listed with" line on the dark listings section.
 
-## Known issues (found 2026-12-08, not yet fixed)
+## Conventions worth keeping
 
-- `npm run typecheck` reports 7 errors and `npm run lint` reports 19 errors (mostly unused imports, plus a few wrong type names in the portal). Neither runs as part of the build, which is why the build still passes. Worth cleaning up so they can be trusted as checks.
-- Bolt leftovers still in the repo, safe to remove once approved: `.bolt/` (3 files), the "Open in Bolt" badge in `README.md`, and `public/_redirects` (a Netlify-style file Vercel ignores; `vercel.json` does that job).
-- `package.json` still has Bolt's template name, `vite-react-typescript-starter`.
+- Lakeside Village is a 12–16 minute walk from the Tower. Never describe it as "at the foot of the tower/building" — that wording was removed site-wide on 2026-12-08.
+- New portal events default to the "HOA Sponsored" category. Valid categories are listed in `src/portal/data/types.ts` (`EventCategory`).
+- Bolt's files (`.bolt/`, `public/_redirects`, the README badge) were removed on 2026-12-08. Don't re-add them.

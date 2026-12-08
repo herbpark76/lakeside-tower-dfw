@@ -74,13 +74,15 @@ function getChicagoDateParts(now: Date) {
   return { year: get('year'), month: get('month'), day: get('day') };
 }
 
-function getSunTimesForChicagoDate(now: Date): SunCalc.GetTimesResult {
+type SunTimes = ReturnType<typeof SunCalc.getTimes>;
+
+function getSunTimesForChicagoDate(now: Date): SunTimes {
   const { year, month, day } = getChicagoDateParts(now);
   const dateForCalc = new Date(year, month - 1, day, 12, 0, 0);
   return SunCalc.getTimes(dateForCalc, LAT, LON);
 }
 
-function getSunPhase(now: Date, sunTimes: SunCalc.GetTimesResult): SunPhase {
+function getSunPhase(now: Date, sunTimes: SunTimes): SunPhase {
   const sunset = sunTimes.sunset ?? null;
   const dusk = sunTimes.dusk ?? null;
   const sunrise = sunTimes.sunrise ?? null;
@@ -253,7 +255,6 @@ export function TonightAtTheLake() {
   // Fetch weather on mount and every 15 minutes
   useEffect(() => {
     let mounted = true;
-    let interval: ReturnType<typeof setInterval>;
 
     const load = async () => {
       const data = await fetchWeather(sunPhase.sunsetTime);
@@ -266,7 +267,7 @@ export function TonightAtTheLake() {
     };
 
     load();
-    interval = setInterval(load, 15 * 60 * 1000);
+    const interval = setInterval(load, 15 * 60 * 1000);
     return () => {
       mounted = false;
       clearInterval(interval);

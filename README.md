@@ -1,7 +1,5 @@
 # lakeside-tower-dfw
 
-[![Open in Bolt](https://bolt.new/static/open-in-bolt.svg)](https://bolt.new/~/sb1-zuqdpecd)
-
 ## Launch checklist
 
 Before launch, run the sample report to see every piece of placeholder

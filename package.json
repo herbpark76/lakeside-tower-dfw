@@ -1,11 +1,11 @@
 {
-  "name": "vite-react-typescript-starter",
+  "name": "lakeside-tower-dfw",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-sitemap.mjs && vite-react-ssg build",
+    "build": "node scripts/generate-sitemap.mjs && vite-react-ssg build && node scripts/emit-404.mjs",
     "lint": "eslint .",
     "sample-report": "node scripts/sample-report.mjs",
     "preview": "vite preview",

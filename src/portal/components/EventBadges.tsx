@@ -1,6 +1,4 @@
 import type { PortalEvent, EventCategory, RsvpStatus } from '../data/types';
-import { Link } from 'react-router-dom';
-import { Users, MapPin, Potluck } from 'lucide-react';
 
 const CATEGORY_COLORS: Record<EventCategory, string> = {
   'Holidays': 'bg-green-600/10 text-green-700',
@@ -25,7 +23,7 @@ interface BadgeProps {
 
 function externalLinkLabel(url: string, category?: PortalEvent['category']): string {
   if (url.includes('evite.com')) return 'Evite';
-  if (category === 'Neighborhood' || category === 'Off-site') return 'Tickets';
+  if (category === 'Neighborhood') return 'Tickets';
   return 'Details';
 }
 

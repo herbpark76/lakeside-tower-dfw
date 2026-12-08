@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Head } from 'vite-react-ssg';
 import { ArrowLeft } from 'lucide-react';
@@ -47,7 +47,7 @@ interface FormState {
 function emptyForm(organizerName: string): FormState {
   return {
     title: '',
-    category: 'Social',
+    category: 'HOA Sponsored',
     startDate: '',
     startTime: '18:00',
     endDate: '',
@@ -71,7 +71,6 @@ function emptyForm(organizerName: string): FormState {
 
 function eventToForm(event: PortalEvent): FormState {
   const TZ = 'America/Chicago';
-  const PAD = (n: number) => String(n).padStart(2, '0');
   const toLocalInputs = (iso: string) => {
     const d = new Date(iso);
     return {

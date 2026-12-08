@@ -1,7 +1,3 @@
-interface ImageVariant {
-  width: number;
-}
-
 export const imageRegistry: Record<string, {
   widths: number[];
   ext: 'jpg' | 'png';
@@ -24,7 +20,7 @@ export const imageRegistry: Record<string, {
 
 export const imageBase = '/assets/images/';
 
-interface ImgProps {
+export interface ImgProps {
   slug: keyof typeof imageRegistry;
   alt: string;
   className?: string;

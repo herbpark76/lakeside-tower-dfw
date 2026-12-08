@@ -28,7 +28,6 @@ import {
   getMonthName,
   monthKeyFromNums,
 } from '../lib/dates';
-import { dayKey } from '../lib/dates';
 import { TODAY_ISO } from '../utils/dateUtils';
 import type { EventCategory, PortalEvent } from '../data/types';
 

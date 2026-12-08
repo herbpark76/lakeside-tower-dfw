@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Head } from 'vite-react-ssg';
 import { Printer, ArrowLeft } from 'lucide-react';
 import { PortalLayout } from '../components/PortalLayout';
-import { useAuth } from '../auth/AuthContext';
 import { useEvents } from '../data/hooks';
 import { getEventsForMonth, getCalendarDays } from '../utils/calendarUtils';
 import {
@@ -198,7 +197,6 @@ function FlyerContent({
 export function EventsFlyerPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { events } = useEvents();
-  const { user } = useAuth();
   const [accentIdx, setAccentIdx] = useState(0);
 
   const monthParam = searchParams.get('month');
@@ -216,8 +214,6 @@ export function EventsFlyerPage() {
     const ym = monthKeyFromNums(d.getFullYear(), d.getMonth());
     setSearchParams({ month: ym });
   };
-
-  const isStaff = user?.role === 'staff';
 
   return (
     <>

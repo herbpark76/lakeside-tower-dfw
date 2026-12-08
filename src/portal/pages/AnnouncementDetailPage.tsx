@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Head } from 'vite-react-ssg';
-import { ArrowLeft, Pin, Paperclip, FileText } from 'lucide-react';
+import { ArrowLeft, Pin, FileText } from 'lucide-react';
 import { marked } from 'marked';
 import { PortalLayout } from '../components/PortalLayout';
 import { useAnnouncement } from '../data/hooks';

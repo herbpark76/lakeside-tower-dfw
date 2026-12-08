@@ -17,7 +17,7 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
   return <div ref={ref} data-reveal className={className}>{children}</div>;
 }
 
-function PostCard({ post, index }: { post: JournalPost; index: number }) {
+function PostCard({ post }: { post: JournalPost; index: number }) {
   return (
     <Reveal className="journal-card">
       <a href={`/journal/${post.slug}`} className="journal-card-link">
