@@ -16,12 +16,8 @@ import { formatTimeInTZ } from '../lib/dates';
 import { countGoing } from '../utils/rsvpUtils';
 import { TODAY_ISO } from '../utils/dateUtils';
 import type { AmenityStatusType } from '../data/types';
+import { AMENITY_STYLES } from '../components/amenityStyles';
 
-const AMENITY_STYLES: Record<AmenityStatusType, { dot: string; chip: string; label: string }> = {
-  open: { dot: 'bg-green-600', chip: 'border-green-600/20 bg-green-50', label: 'text-green-700' },
-  limited: { dot: 'bg-amber-500', chip: 'border-amber-500/20 bg-amber-50', label: 'text-amber-700' },
-  closed: { dot: 'bg-red-600', chip: 'border-red-600/20 bg-red-50', label: 'text-red-700' },
-};
 
 function AmenityChip({ amenity }: { amenity: { amenity: string; status: AmenityStatusType; message?: string; until?: string } }) {
   const style = AMENITY_STYLES[amenity.status];

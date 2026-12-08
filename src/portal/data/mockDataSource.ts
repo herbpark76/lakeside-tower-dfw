@@ -7,6 +7,11 @@ import type {
   Rsvp,
   AmenityStatus,
   Project,
+  AmenityStatusPatch,
+  IssueReport,
+  IssueStatus,
+  NewIssueInput,
+  MemberPreferences,
 } from './types';
 import { mockAnnouncements } from '../mock/announcements';
 import { mockEvents } from '../mock/events';
@@ -15,9 +20,15 @@ import { mockDirectory } from '../mock/directory';
 import { mockRsvps } from '../mock/rsvps';
 import { mockAmenityStatus } from '../mock/amenities';
 import { mockProjects } from '../mock/projects';
+import { mockIssues } from '../mock/issues';
+import { DEFAULT_PREFERENCES } from '../mock/preferences';
+import { dayKey } from '../lib/dates';
 
 const RSVP_STORAGE_KEY = 'lakeside_portal_demo_rsvps';
 const EVENT_STORAGE_KEY = 'lakeside_portal_demo_events';
+const AMENITY_STORAGE_KEY = 'lakeside_portal_demo_amenities';
+const ISSUE_STORAGE_KEY = 'lakeside_portal_demo_issues';
+const PREFERENCES_STORAGE_KEY = 'lakeside_portal_demo_preferences';
 
 function readStored<T>(key: string): T | null {
   try {
@@ -110,6 +121,79 @@ function getMergedEvents(): PortalEvent[] {
   }
 
   return result;
+}
+
+// --- Amenity status storage (staff edits overlay the sample data) ---
+type StoredAmenities = Record<string, Partial<AmenityStatus>>;
+
+function getMergedAmenities(): AmenityStatus[] {
+  const patches = readStored<StoredAmenities>(AMENITY_STORAGE_KEY) ?? {};
+  return mockAmenityStatus.map((a) => {
+    const merged = patches[a.id] ? { ...a, ...patches[a.id] } : a;
+    // '' means staff cleared the field.
+    return {
+      ...merged,
+      message: merged.message || undefined,
+      until: merged.until || undefined,
+    };
+  });
+}
+
+// --- Issue report storage (new reports + staff status changes) ---
+type StoredIssues = {
+  created: IssueReport[];
+  statusChanges: Record<string, { status: IssueStatus; updatedAt: string }>;
+};
+
+function readStoredIssues(): StoredIssues {
+  return (
+    readStored<StoredIssues>(ISSUE_STORAGE_KEY) ?? {
+      created: [],
+      statusChanges: {},
+    }
+  );
+}
+
+function getMergedIssues(): IssueReport[] {
+  const stored = readStoredIssues();
+  return [...mockIssues, ...stored.created]
+    .map((i) =>
+      stored.statusChanges[i.id] ? { ...i, ...stored.statusChanges[i.id] } : i,
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+// --- Member preferences storage (keyed by user id) ---
+type StoredPreferences = Record<string, MemberPreferences>;
+
+function clonePreferences(p: MemberPreferences): MemberPreferences {
+  return JSON.parse(JSON.stringify(p)) as MemberPreferences;
+}
+
+function readPreferences(userId: string): MemberPreferences {
+  const stored = readStored<StoredPreferences>(PREFERENCES_STORAGE_KEY) ?? {};
+  const saved = stored[userId];
+  const defaults = clonePreferences(DEFAULT_PREFERENCES);
+  if (!saved) return defaults;
+  // Merge over the defaults so a topic added later still has a value.
+  return {
+    ...defaults,
+    ...saved,
+    notifications: { ...defaults.notifications, ...saved.notifications },
+    directory: { ...defaults.directory, ...saved.directory },
+  };
+}
+
+/** Apply an owner's directory-listing preferences to their own entry. */
+function applyListingPreferences(entry: DirectoryEntry): DirectoryEntry {
+  if (!entry.userId) return entry;
+  const { directory } = readPreferences(entry.userId);
+  return {
+    ...entry,
+    showInDirectory: entry.showInDirectory && directory.listed,
+    email: directory.shareEmail ? entry.email : undefined,
+    phone: directory.sharePhone ? entry.phone : undefined,
+  };
 }
 
 function genId(prefix: string): string {
@@ -245,7 +329,23 @@ export function createMockDataSource(): PortalDataSource {
     },
 
     async listAmenityStatus(): Promise<AmenityStatus[]> {
-      return [...mockAmenityStatus];
+      return getMergedAmenities();
+    },
+
+    async updateAmenityStatus(
+      id: string,
+      patch: AmenityStatusPatch,
+    ): Promise<AmenityStatus | undefined> {
+      if (!mockAmenityStatus.some((a) => a.id === id)) return undefined;
+      const patches = readStored<StoredAmenities>(AMENITY_STORAGE_KEY) ?? {};
+      // An empty message/until is kept as '' so it overrides the sample value.
+      patches[id] = {
+        ...patches[id],
+        ...patch,
+        updatedAt: dayKey(new Date().toISOString()),
+      };
+      writeStored(AMENITY_STORAGE_KEY, patches);
+      return getMergedAmenities().find((a) => a.id === id);
     },
 
     async listProjects(): Promise<Project[]> {
@@ -266,7 +366,62 @@ export function createMockDataSource(): PortalDataSource {
         if (!a.isBoard && b.isBoard) return 1;
         return a.unit.localeCompare(b.unit, undefined, { numeric: true });
       });
-      return sorted.filter((d) => d.showInDirectory);
+      return sorted
+        .map(applyListingPreferences)
+        .filter((d) => d.showInDirectory);
+    },
+
+    async listIssues(): Promise<IssueReport[]> {
+      return getMergedIssues();
+    },
+
+    async createIssue(input: NewIssueInput): Promise<IssueReport> {
+      const now = new Date().toISOString();
+      const report: IssueReport = {
+        ...input,
+        id: genId('issue'),
+        status: 'submitted',
+        createdAt: now,
+        updatedAt: now,
+      };
+      const stored = readStoredIssues();
+      stored.created.push(report);
+      writeStored(ISSUE_STORAGE_KEY, stored);
+      return report;
+    },
+
+    async updateIssueStatus(
+      id: string,
+      status: IssueStatus,
+    ): Promise<IssueReport | undefined> {
+      if (!getMergedIssues().some((i) => i.id === id)) return undefined;
+      const stored = readStoredIssues();
+      stored.statusChanges[id] = { status, updatedAt: new Date().toISOString() };
+      writeStored(ISSUE_STORAGE_KEY, stored);
+      return getMergedIssues().find((i) => i.id === id);
+    },
+
+    async getPreferences(userId: string): Promise<MemberPreferences> {
+      return readPreferences(userId);
+    },
+
+    async savePreferences(
+      userId: string,
+      prefs: MemberPreferences,
+    ): Promise<MemberPreferences> {
+      const stored = readStored<StoredPreferences>(PREFERENCES_STORAGE_KEY) ?? {};
+      const saved: MemberPreferences = {
+        ...clonePreferences(prefs),
+        // Urgent building alerts by email can't be turned off.
+        notifications: {
+          ...prefs.notifications,
+          urgent: { ...prefs.notifications.urgent, email: true },
+        },
+        savedAt: new Date().toISOString(),
+      };
+      stored[userId] = saved;
+      writeStored(PREFERENCES_STORAGE_KEY, stored);
+      return saved;
     },
   };
 }

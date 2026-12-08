@@ -128,4 +128,68 @@ export interface DirectoryEntry {
   isStaff: boolean;
   staffTitle?: string;
   showInDirectory: boolean;
+  /** Portal user this entry belongs to, if any. Their Preferences control the listing. */
+  userId?: string;
+}
+
+/** Fields staff can change on an amenity from the Building page. */
+export type AmenityStatusPatch = Partial<Pick<AmenityStatus, 'status' | 'message' | 'until'>>;
+
+export type IssueCategory =
+  | 'Plumbing'
+  | 'Electrical'
+  | 'Heating & Cooling'
+  | 'Elevator'
+  | 'Common Area'
+  | 'Garage'
+  | 'Amenity'
+  | 'Other';
+
+export type IssueStatus = 'submitted' | 'acknowledged' | 'in_progress' | 'resolved';
+
+export interface IssueReport {
+  id: string;
+  category: IssueCategory;
+  location: string;
+  description: string;
+  status: IssueStatus;
+  reportedByUserId: string;
+  reporterName: string;
+  reporterUnit: string;
+  createdAt: string; // ISO datetime
+  updatedAt: string; // ISO datetime
+}
+
+export interface NewIssueInput {
+  category: IssueCategory;
+  location: string;
+  description: string;
+  reportedByUserId: string;
+  reporterName: string;
+  reporterUnit: string;
+}
+
+export type NotificationTopic =
+  | 'urgent'
+  | 'maintenance'
+  | 'projects'
+  | 'events'
+  | 'board'
+  | 'documents';
+
+export type NotificationChannel = 'email' | 'text';
+
+export type NotificationFrequency = 'immediate' | 'daily' | 'weekly';
+
+export interface DirectoryListingPreferences {
+  listed: boolean;
+  shareEmail: boolean;
+  sharePhone: boolean;
+}
+
+export interface MemberPreferences {
+  notifications: Record<NotificationTopic, Record<NotificationChannel, boolean>>;
+  frequency: NotificationFrequency;
+  directory: DirectoryListingPreferences;
+  savedAt?: string; // ISO datetime
 }

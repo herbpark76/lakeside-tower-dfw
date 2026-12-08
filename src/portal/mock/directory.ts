@@ -84,7 +84,11 @@ export const mockDirectory: DirectoryEntry[] = [
     displayName: 'Sample Resident A',
     unit: 'Unit 402',
     email: 'sample.resident.a@example.com',
+    // Phone on file; only shown if the owner chooses to share it in Preferences.
+    phone: '(940) 555-0110',
     showInDirectory: true,
+    // The demo owner's own entry. Their Preferences decide what is shown.
+    userId: 'demo-owner-a',
     isBoard: false,
     isStaff: false,
   },

@@ -27,7 +27,10 @@ import { EventsPage } from '@/portal/pages/EventsPage';
 import { EventDetailPage } from '@/portal/pages/EventDetailPage';
 import { EventEditorPage } from '@/portal/pages/EventEditorPage';
 import { EventsFlyerPage } from '@/portal/pages/EventsFlyerPage';
-import { BuildingPage, DocumentsPage, DirectoryPage } from '@/portal/pages/PlaceholderPages';
+import { BuildingPage } from '@/portal/pages/BuildingPage';
+import { DocumentsPage } from '@/portal/pages/DocumentsPage';
+import { DirectoryPage } from '@/portal/pages/DirectoryPage';
+import { PreferencesPage } from '@/portal/pages/PreferencesPage';
 import { useReveal, useRevealStagger } from '@/hooks/useReveal';
 import { contacts } from '@/data/contacts';
 import { floorPlans, type FloorPlan } from '@/data/floorPlans';
@@ -1979,6 +1982,7 @@ export const routes = [
       { path: 'building', element: <RequireAuth><BuildingPage /></RequireAuth> },
       { path: 'documents', element: <RequireAuth><DocumentsPage /></RequireAuth> },
       { path: 'directory', element: <RequireAuth><DirectoryPage /></RequireAuth> },
+      { path: 'preferences', element: <RequireAuth><PreferencesPage /></RequireAuth> },
     ],
   },
   // Prerendered so the build can emit dist/404.html (see scripts/emit-404.mjs).

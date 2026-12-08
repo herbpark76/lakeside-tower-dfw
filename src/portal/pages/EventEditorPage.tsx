@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useEvent, dataSource } from '../data/hooks';
 import { EVENT_CATEGORIES } from '../components/EventBadges';
 import { toChicagoISO } from '../lib/dates';
+import { inputClass, labelClass, checkboxLabelClass } from '../components/formStyles';
 import type { PortalEvent, EventCategory, EventStatus } from '../data/types';
 
 function Toast({ message, onClose }: { message: string; onClose: () => void }) {
@@ -137,11 +138,6 @@ function formToEvent(form: FormState, id: string): PortalEvent {
   };
 }
 
-const inputClass =
-  'w-full border border-lake/20 px-3 py-2 text-[14px] text-lake focus:border-brass focus:outline-none';
-const labelClass = 'text-[13px] font-semibold text-lake/70';
-const checkboxLabelClass =
-  'flex items-center gap-2 text-[14px] text-lake cursor-pointer';
 
 export function EventEditorPage() {
   const { id } = useParams<{ id: string }>();

@@ -8,6 +8,11 @@ import type {
   Rsvp,
   AmenityStatus,
   Project,
+  AmenityStatusPatch,
+  IssueReport,
+  IssueStatus,
+  NewIssueInput,
+  MemberPreferences,
 } from './types';
 
 const dataSource = createMockDataSource();
@@ -107,13 +112,27 @@ export function useRsvps(eventId: string | undefined) {
 export function useAmenityStatus() {
   const [data, setData] = useState<AmenityStatus[]>([]);
   const [loading, setLoading] = useState(true);
-  useEffect(() => {
+  const refresh = useCallback(() => {
     dataSource.listAmenityStatus().then((d) => {
       setData(d);
       setLoading(false);
     });
   }, []);
-  return { amenities: data, loading };
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const updateAmenity = useCallback(
+    async (id: string, patch: AmenityStatusPatch) => {
+      const result = await dataSource.updateAmenityStatus(id, patch);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+
+  return { amenities: data, loading, updateAmenity };
 }
 
 export function useProjects() {
@@ -150,4 +169,67 @@ export function useDirectory() {
     });
   }, []);
   return { directory: data, loading };
+}
+
+
+export function useIssues() {
+  const [data, setData] = useState<IssueReport[]>([]);
+  const [loading, setLoading] = useState(true);
+  const refresh = useCallback(() => {
+    dataSource.listIssues().then((d) => {
+      setData(d);
+      setLoading(false);
+    });
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const createIssue = useCallback(
+    async (input: NewIssueInput) => {
+      const result = await dataSource.createIssue(input);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+
+  const updateIssueStatus = useCallback(
+    async (id: string, status: IssueStatus) => {
+      const result = await dataSource.updateIssueStatus(id, status);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+
+  return { issues: data, loading, createIssue, updateIssueStatus };
+}
+
+export function usePreferences(userId: string | undefined) {
+  const [data, setData] = useState<MemberPreferences | undefined>(undefined);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+    dataSource.getPreferences(userId).then((d) => {
+      setData(d);
+      setLoading(false);
+    });
+  }, [userId]);
+
+  const savePreferences = useCallback(
+    async (prefs: MemberPreferences) => {
+      if (!userId) return prefs;
+      const saved = await dataSource.savePreferences(userId, prefs);
+      setData(saved);
+      return saved;
+    },
+    [userId],
+  );
+
+  return { preferences: data, loading, savePreferences };
 }
