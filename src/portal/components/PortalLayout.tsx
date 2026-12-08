@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, LogOut, Settings } from 'lucide-react';
-import { useAuth } from '../auth/AuthContext';
+import { Menu, X, LogOut, Settings, LayoutDashboard } from 'lucide-react';
+import { useAuth, type PortalUser } from '../auth/AuthContext';
 
 const PORTAL_NAV = [
   { label: 'Home', to: '/portal' },
@@ -24,6 +24,14 @@ function DemoBanner() {
   );
 }
 
+const ROLE_LABEL = { owner: 'Owner', board: 'Board', staff: 'Staff' } as const;
+
+/** "Unit 402 · Owner", "Unit 901 · Board", or the staff member's title. */
+function identityDetail(user: PortalUser): string {
+  if (user.role === 'staff') return user.staffTitle || ROLE_LABEL.staff;
+  return [user.unit, ROLE_LABEL[user.role]].filter(Boolean).join(' · ');
+}
+
 export function PortalLayout({ children }: { children: ReactNode }) {
   const { user, signOut } = useAuth();
   const location = useLocation();
@@ -34,6 +42,26 @@ export function PortalLayout({ children }: { children: ReactNode }) {
     to === '/portal'
       ? location.pathname === '/portal'
       : location.pathname.startsWith(to);
+
+  // Links such as /portal/services/moves#awaiting-confirmation jump to that
+  // section. Sections often appear only once sample data has loaded, so keep
+  // looking for the target for a moment.
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (!id) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const el = document.getElementById(decodeURIComponent(id));
+      tries += 1;
+      if (el) el.scrollIntoView();
+      if (el || tries >= 15) window.clearInterval(timer);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [location.pathname, location.hash]);
+
+  const isStaff = user?.role === 'staff';
+  const linkTone = (to: string) =>
+    isActive(to) ? 'text-brass-on-light' : 'text-lake/60 hover:text-lake';
 
   const handleSignOut = () => {
     signOut();
@@ -47,7 +75,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
       {/* Top bar */}
       <header className="fixed inset-x-0 top-9 z-40 border-b border-lake/10 bg-cream">
         <div className="container-wide flex h-16 items-center justify-between">
-          <div className="flex items-center gap-8">
+          <div className="flex min-w-0 items-center gap-6 2xl:gap-8">
             <a
               href="/"
               className="block w-28"
@@ -62,7 +90,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                 loading="eager"
               />
             </a>
-            <nav className="hidden items-center gap-5 xl:flex" aria-label="Portal navigation">
+            <nav className="hidden items-center gap-4 xl:flex 2xl:gap-5" aria-label="Portal navigation">
               {PORTAL_NAV.map((item) => (
                 <Link
                   key={item.to}
@@ -79,44 +107,62 @@ export function PortalLayout({ children }: { children: ReactNode }) {
             </nav>
           </div>
 
-          <div className="hidden items-center gap-4 xl:flex">
+          <div className="hidden min-w-0 items-center gap-4 xl:flex 2xl:gap-5">
             {user && (
-              <span className="hidden min-w-0 items-baseline gap-1.5 text-[13px] text-lake/70 2xl:flex">
-                <span className="truncate font-semibold text-lake/80">{user.displayName}</span>
-                <span className="shrink-0 text-[11px] text-lake/40">
-                  {user.role === 'staff' && user.staffTitle
-                    ? user.staffTitle
-                    : user.unit}
-                </span>
-              </span>
+              <div
+                className="min-w-0 max-w-[11rem] border-l border-lake/15 pl-4 leading-tight 2xl:max-w-[15rem]"
+                title={`Signed in as ${user.displayName} (${identityDetail(user)})`}
+              >
+                <span className="sr-only">Signed in as </span>
+                <span className="block truncate text-[13px] font-semibold text-lake/85">{user.displayName}</span>
+                <span className="block truncate text-[11px] text-lake/55">{identityDetail(user)}</span>
+              </div>
+            )}
+            {isStaff && (
+              <Link
+                to="/portal/staff"
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.12em] transition ${linkTone('/portal/staff')}`}
+                title="Staff Dashboard"
+              >
+                <LayoutDashboard size={14} strokeWidth={1.5} aria-hidden="true" />
+                Dashboard
+              </Link>
             )}
             <Link
               to="/portal/preferences"
-              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.12em] transition ${
-                isActive('/portal/preferences')
-                  ? 'text-brass-on-light'
-                  : 'text-lake/60 hover:text-lake'
-              }`}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.12em] transition ${linkTone('/portal/preferences')}`}
+              aria-label="Preferences"
+              title="Preferences"
             >
-              <Settings size={14} strokeWidth={1.5} />
-              Preferences
+              <Settings size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span className="hidden 2xl:inline">Preferences</span>
             </Link>
             <button
               onClick={handleSignOut}
               className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.12em] text-lake/60 transition hover:text-lake"
+              aria-label="Sign out"
+              title="Sign out"
             >
-              <LogOut size={14} strokeWidth={1.5} />
-              Sign out
+              <LogOut size={14} strokeWidth={1.5} aria-hidden="true" />
+              <span className="hidden 2xl:inline">Sign out</span>
             </button>
           </div>
 
-          <button
-            className="xl:hidden"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          >
-            {menuOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
+          <div className="flex min-w-0 items-center gap-3 xl:hidden">
+            {user && (
+              <span className="min-w-0 truncate text-[12px] font-semibold text-lake/70" title={user.displayName}>
+                {identityDetail(user)}
+              </span>
+            )}
+            <button
+              className="shrink-0"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
         </div>
 
         {menuOpen && (
@@ -125,6 +171,13 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               className="container-wide flex flex-col gap-1 py-4"
               aria-label="Mobile portal navigation"
             >
+              {user && (
+                <div className="mb-2 border-b border-lake/10 pb-3 break-words">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-lake/50">Signed in as</p>
+                  <p className="mt-1 text-[15px] font-semibold text-lake">{user.displayName}</p>
+                  <p className="text-[13px] text-lake/65">{identityDetail(user)}</p>
+                </div>
+              )}
               {PORTAL_NAV.map((item) => (
                 <Link
                   key={item.to}
@@ -141,13 +194,19 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               ))}
               {user && (
                 <div className="mt-3 border-t border-lake/10 pt-3">
-                  <p className="text-[13px] text-lake/70">
-                    {user.displayName} ·{' '}
-                    {user.role === 'staff' && user.staffTitle
-                      ? user.staffTitle
-                      : user.unit}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                    {isStaff && (
+                      <Link
+                        to="/portal/staff"
+                        onClick={() => setMenuOpen(false)}
+                        className={`inline-flex items-center gap-1.5 py-1 text-[12px] font-semibold uppercase tracking-[0.12em] ${
+                          isActive('/portal/staff') ? 'text-brass-on-light' : 'text-lake/60'
+                        }`}
+                      >
+                        <LayoutDashboard size={14} strokeWidth={1.5} />
+                        Staff Dashboard
+                      </Link>
+                    )}
                     <Link
                       to="/portal/preferences"
                       onClick={() => setMenuOpen(false)}

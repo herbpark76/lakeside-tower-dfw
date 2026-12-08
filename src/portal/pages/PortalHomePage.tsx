@@ -6,7 +6,10 @@ import {
   CalendarCheck,
   ConciergeBell,
   FileText,
+  Hammer,
   Landmark,
+  LayoutDashboard,
+  Vote,
   Users,
   UserCheck,
   Pin,
@@ -98,6 +101,8 @@ const QUICK_LINKS = [
   { label: 'Services', to: '/portal/services', icon: ConciergeBell },
   { label: 'Amenity Reservations', to: '/portal/services/reservations', icon: CalendarCheck },
   { label: 'Visitors & Vendors', to: '/portal/services/visitors', icon: UserCheck },
+  { label: 'Renovation Requests', to: '/portal/services/renovations', icon: Hammer },
+  { label: 'Polls', to: '/portal/announcements/polls', icon: Vote },
   { label: 'Documents', to: '/portal/documents', icon: FileText },
   { label: 'Meetings', to: '/portal/documents/meetings', icon: Landmark },
   { label: 'Directory', to: '/portal/directory', icon: Users },
@@ -213,7 +218,10 @@ export function PortalHomePage() {
 
               <div className="space-y-3">
                 <h2 className="serif text-2xl text-lake">Quick links</h2>
-                {QUICK_LINKS.map(({ label, to, icon: Icon }) => (
+                {(user?.role === 'staff'
+                  ? [{ label: 'Staff Dashboard', to: '/portal/staff', icon: LayoutDashboard }, ...QUICK_LINKS]
+                  : QUICK_LINKS
+                ).map(({ label, to, icon: Icon }) => (
                   <Link
                     key={to}
                     to={to}

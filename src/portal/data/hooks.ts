@@ -23,21 +23,33 @@ import type {
   VisitorPass,
   VisitorPassInput,
   Meeting,
+  AnnouncementInput,
+  Poll,
+  PollInput,
+  PollResponse,
+  RenovationRequest,
+  RenovationStatus,
+  NewRenovationInput,
+  RenovationComment,
 } from './types';
 
 const dataSource = createMockDataSource();
 export { dataSource };
 
-export function useAnnouncements() {
+/** Live announcements; pass true to include scheduled and archived ones (editors). */
+export function useAnnouncements(includeHidden = false) {
   const [data, setData] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    dataSource.listAnnouncements().then((d) => {
+  const refresh = useCallback(() => {
+    dataSource.listAnnouncements({ includeHidden }).then((d) => {
       setData(d);
       setLoading(false);
     });
-  }, []);
-  return { announcements: data, loading };
+  }, [includeHidden]);
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+  return { announcements: data, loading, refresh };
 }
 
 export function useAnnouncement(id: string | undefined) {
@@ -53,7 +65,16 @@ export function useAnnouncement(id: string | undefined) {
       setLoading(false);
     });
   }, [id]);
-  return { announcement: data, loading };
+  const updateAnnouncement = useCallback(
+    async (patch: Partial<AnnouncementInput>) => {
+      if (!id) return undefined;
+      const result = await dataSource.updateAnnouncement(id, patch);
+      setData(result);
+      return result;
+    },
+    [id],
+  );
+  return { announcement: data, loading, updateAnnouncement };
 }
 
 export function useEvents() {
@@ -376,4 +397,95 @@ export function useMeeting(id: string | undefined) {
     [id],
   );
   return { meeting: data, loading, updateMeeting };
+}
+
+const loadPolls = () => dataSource.listPolls();
+const loadRenovations = () => dataSource.listRenovations();
+
+export function usePolls() {
+  const { data, loading, refresh } = useList<Poll>(loadPolls);
+  const createPoll = useCallback(
+    async (input: PollInput) => {
+      const result = await dataSource.createPoll(input);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+  return { polls: data, loading, createPoll };
+}
+
+/** One poll and all of its responses (one per unit). */
+export function usePoll(id: string | undefined) {
+  const [poll, setPoll] = useState<Poll | undefined>(undefined);
+  const [responses, setResponses] = useState<PollResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const refresh = useCallback(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    Promise.all([dataSource.getPoll(id), dataSource.listPollResponses(id)]).then(([p, r]) => {
+      setPoll(p);
+      setResponses(r);
+      setLoading(false);
+    });
+  }, [id]);
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+  const submitResponse = useCallback(
+    async (unit: string, choiceId: string, answeredBy: string) => {
+      if (!id) return { ok: false as const, error: 'That poll no longer exists.' };
+      const result = await dataSource.submitPollResponse(id, unit, choiceId, answeredBy);
+      refresh();
+      return result;
+    },
+    [id, refresh],
+  );
+  return { poll, responses, loading, submitResponse };
+}
+
+export function useRenovations() {
+  const { data, loading, refresh } = useList<RenovationRequest>(loadRenovations);
+  const createRenovation = useCallback(
+    async (input: NewRenovationInput) => {
+      const result = await dataSource.createRenovation(input);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+  const updateRenovationStatus = useCallback(
+    async (id: string, status: RenovationStatus) => {
+      await dataSource.updateRenovationStatus(id, status);
+      refresh();
+    },
+    [refresh],
+  );
+  const addComment = useCallback(
+    async (id: string, comment: Omit<RenovationComment, 'id' | 'createdAt'>) => {
+      await dataSource.addRenovationComment(id, comment);
+      refresh();
+    },
+    [refresh],
+  );
+  return { renovations: data, loading, createRenovation, updateRenovationStatus, addComment };
+}
+
+/** Responses for several polls at once, keyed by poll id (for lists and the dashboard). */
+export function usePollResponsesFor(pollIds: string[]) {
+  const [data, setData] = useState<Record<string, PollResponse[]>>({});
+  const key = pollIds.join(',');
+  useEffect(() => {
+    const ids = key ? key.split(',') : [];
+    Promise.all(ids.map((id) => dataSource.listPollResponses(id))).then((lists) => {
+      const next: Record<string, PollResponse[]> = {};
+      ids.forEach((id, i) => {
+        next[id] = lists[i];
+      });
+      setData(next);
+    });
+  }, [key]);
+  return data;
 }

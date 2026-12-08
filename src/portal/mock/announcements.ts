@@ -4,6 +4,7 @@ import {
   nextWeekdayDate,
   weekdayName,
 } from '../utils/dateUtils';
+import { toChicagoISO } from '../lib/dates';
 
 // Thursday = 4. strictlyAfterToday ensures the date is always after today.
 const nextThursday = nextWeekdayDate(4, { strictlyAfterToday: true });
@@ -137,6 +138,32 @@ See the Events section for the date and time.`,
     category: 'General',
     publishedAt: daysFromNow(-2),
     pinned: false,
+    authorName: 'Demo Lifestyle Manager',
+    authorTitle: 'Lifestyle Manager',
+  },
+  {
+    // Scheduled: hidden from owners until its date (staff and board see a "Scheduled" badge).
+    id: 'ann-window-washing',
+    title: 'Window washing starts next week',
+    body: `Crews will wash the building's exterior windows over three days, starting from the top floor.
+
+Please keep balcony furniture away from the railings and close your blinds if you'd like privacy while the crew passes your floor.`,
+    category: 'Maintenance',
+    publishedAt: daysFromNow(3),
+    scheduledAt: toChicagoISO(daysFromNow(3), '09:00'),
+    pinned: false,
+    authorName: 'Demo General Manager',
+    authorTitle: 'General Manager',
+  },
+  {
+    // Archived: hidden from owners; staff and board can restore it.
+    id: 'ann-fall-decor',
+    title: 'Fall lobby decorations are up',
+    body: `Thanks to the Social Committee volunteers who decorated the lobby for fall.`,
+    category: 'General',
+    publishedAt: daysFromNow(-45),
+    pinned: false,
+    archived: true,
     authorName: 'Demo Lifestyle Manager',
     authorTitle: 'Lifestyle Manager',
   },

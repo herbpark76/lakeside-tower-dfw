@@ -6,7 +6,7 @@ import { PortalLayout } from '../components/PortalLayout';
 import { PortalPageHeader } from '../components/PortalUI';
 import { RoleNote } from '../components/ServiceUI';
 import { useAuth } from '../auth/AuthContext';
-import { useMoves, useReservations, useVisitors } from '../data/hooks';
+import { useMoves, useRenovations, useReservations, useVisitors } from '../data/hooks';
 import { nextVisitDay, todayKey, visitorExpectedOn } from '../utils/serviceRules';
 
 interface ServiceCard {
@@ -68,6 +68,7 @@ export function ServicesPage() {
   const { reservations } = useReservations();
   const { moves } = useMoves();
   const { visitors } = useVisitors();
+  const { renovations } = useRenovations();
   const today = todayKey();
   const isStaff = user?.role === 'staff';
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -81,11 +82,16 @@ export function ServicesPage() {
       (m) => m.userId === user?.id && (m.status === 'requested' || m.status === 'confirmed') && m.date >= today,
     ).length,
     visitors: visitors.filter((p) => p.userId === user?.id && nextVisitDay(p, today) !== null).length,
+    renovations: renovations.filter(
+      (r) => r.userId === user?.id && r.status !== 'approved' && r.status !== 'declined',
+    ).length,
   };
   const staffWaiting = {
     reservations: reservations.filter((r) => r.status === 'requested' && r.endDate >= today).length,
     moves: moves.filter((m) => m.status === 'requested').length,
     visitors: visitors.filter((p) => visitorExpectedOn(p, today) && !p.checkIns[today]).length,
+    // Staff don't decide renovations; they need to know about approved work.
+    renovations: renovations.filter((r) => r.status === 'approved' && r.endDate >= today).length,
   };
 
   const cards: ServiceCard[] = [
@@ -122,7 +128,12 @@ export function ServicesPage() {
     {
       title: 'Renovation Requests',
       description: 'Ask the board to review planned work in your residence before it starts.',
+      to: '/portal/services/renovations',
       icon: Hammer,
+      count: isStaff ? staffWaiting.renovations : ownOpen.renovations,
+      countLabel: isStaff
+        ? (n) => plural(n, 'approved project upcoming', 'approved projects upcoming')
+        : (n) => (n === 0 ? 'None in review' : plural(n, 'request in review', 'requests in review')),
     },
   ];
 

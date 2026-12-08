@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head } from 'vite-react-ssg';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Search, ArrowRight } from 'lucide-react';
 import { PortalLayout } from '../components/PortalLayout';
 import { PortalPageHeader, FilterPills } from '../components/PortalUI';
@@ -22,7 +22,10 @@ const CATEGORY_FILTERS: { value: DocumentCategory | 'All'; label: string }[] = [
 export function DocumentsPage() {
   const { documents, loading } = useDocuments();
   const { meetings } = useMeetings();
-  const [category, setCategory] = useState<DocumentCategory | 'All'>('All');
+  const [params] = useSearchParams();
+  // ?category=Forms (e.g. from Renovation Requests) opens with that category selected.
+  const fromLink = CATEGORY_FILTERS.find((c) => c.value === params.get('category'))?.value;
+  const [category, setCategory] = useState<DocumentCategory | 'All'>(fromLink ?? 'All');
   const [query, setQuery] = useState('');
 
   const q = query.trim().toLowerCase();

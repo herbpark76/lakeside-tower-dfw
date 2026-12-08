@@ -184,3 +184,15 @@ export function formatEventRange(start: string, end: string | undefined): string
   }
   return sDate;
 }
+
+/** "Sunday, December 13, 9:00 AM" in Chicago tz. */
+export function formatDateTimeInTZ(iso: string): string {
+  return new Date(iso).toLocaleString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: TZ,
+  });
+}
