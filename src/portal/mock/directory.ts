@@ -50,7 +50,7 @@ export const mockDirectory: DirectoryEntry[] = [
   {
     id: 'dir-board-secretary',
     displayName: 'Demo Board Secretary',
-    unit: 'Unit 402',
+    unit: 'Unit 404',
     email: 'demo.secretary@example.com',
     phone: '(940) 555-0104',
     isBoard: true,

@@ -200,6 +200,15 @@ function genId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+// Board members are listed by office (President first), then by unit.
+const BOARD_ORDER = ['president', 'vice president', 'treasurer', 'secretary'];
+
+function boardRank(title: string | undefined): number {
+  const t = (title ?? '').toLowerCase().replace(/^board\s+/, '');
+  const idx = BOARD_ORDER.indexOf(t);
+  return idx >= 0 ? idx : BOARD_ORDER.length;
+}
+
 export function createMockDataSource(): PortalDataSource {
   return {
     async listAnnouncements(): Promise<Announcement[]> {
@@ -364,6 +373,10 @@ export function createMockDataSource(): PortalDataSource {
         if (!a.isStaff && b.isStaff) return 1;
         if (a.isBoard && !b.isBoard) return -1;
         if (!a.isBoard && b.isBoard) return 1;
+        if (a.isBoard && b.isBoard) {
+          const byRole = boardRank(a.boardTitle) - boardRank(b.boardTitle);
+          if (byRole !== 0) return byRole;
+        }
         return a.unit.localeCompare(b.unit, undefined, { numeric: true });
       });
       return sorted
