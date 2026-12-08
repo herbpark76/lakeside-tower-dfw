@@ -37,6 +37,11 @@ import { MovesPage } from '@/portal/pages/MovesPage';
 import { VisitorsPage } from '@/portal/pages/VisitorsPage';
 import { MeetingsPage } from '@/portal/pages/MeetingsPage';
 import { MeetingDetailPage } from '@/portal/pages/MeetingDetailPage';
+import { AnnouncementEditorPage } from '@/portal/pages/AnnouncementEditorPage';
+import { PollsPage } from '@/portal/pages/PollsPage';
+import { PollDetailPage } from '@/portal/pages/PollDetailPage';
+import { RenovationsPage } from '@/portal/pages/RenovationsPage';
+import { StaffDashboardPage } from '@/portal/pages/StaffDashboardPage';
 import { useReveal, useRevealStagger } from '@/hooks/useReveal';
 import { contacts } from '@/data/contacts';
 import { floorPlans, type FloorPlan } from '@/data/floorPlans';
@@ -1979,7 +1984,11 @@ export const routes = [
       { index: true, element: <RequireAuth><PortalHomePage /></RequireAuth> },
       { path: 'sign-in', element: <SignInPage /> },
       { path: 'announcements', element: <RequireAuth><AnnouncementsPage /></RequireAuth> },
+      { path: 'announcements/new', element: <RequireAuth><AnnouncementEditorPage /></RequireAuth> },
+      { path: 'announcements/polls', element: <RequireAuth><PollsPage /></RequireAuth> },
+      { path: 'announcements/polls/:id', element: <RequireAuth><PollDetailPage /></RequireAuth> },
       { path: 'announcements/:id', element: <RequireAuth><AnnouncementDetailPage /></RequireAuth> },
+      { path: 'announcements/:id/edit', element: <RequireAuth><AnnouncementEditorPage /></RequireAuth> },
       { path: 'events', element: <RequireAuth><EventsPage /></RequireAuth> },
       { path: 'events/flyer', element: <RequireAuth><EventsFlyerPage /></RequireAuth> },
       { path: 'events/new', element: <RequireAuth><EventEditorPage /></RequireAuth> },
@@ -1993,6 +2002,8 @@ export const routes = [
       { path: 'services/reservations', element: <RequireAuth><ReservationsPage /></RequireAuth> },
       { path: 'services/moves', element: <RequireAuth><MovesPage /></RequireAuth> },
       { path: 'services/visitors', element: <RequireAuth><VisitorsPage /></RequireAuth> },
+      { path: 'services/renovations', element: <RequireAuth><RenovationsPage /></RequireAuth> },
+      { path: 'staff', element: <RequireAuth><StaffDashboardPage /></RequireAuth> },
       { path: 'directory', element: <RequireAuth><DirectoryPage /></RequireAuth> },
       { path: 'preferences', element: <RequireAuth><PreferencesPage /></RequireAuth> },
     ],

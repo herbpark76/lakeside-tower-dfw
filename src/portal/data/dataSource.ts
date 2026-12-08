@@ -22,10 +22,24 @@ import type {
   VisitorPass,
   VisitorPassInput,
   Meeting,
+  AnnouncementInput,
+  Poll,
+  PollInput,
+  PollResponse,
+  RenovationRequest,
+  RenovationStatus,
+  NewRenovationInput,
+  RenovationComment,
 } from './types';
 
 export interface PortalDataSource {
-  listAnnouncements(): Promise<Announcement[]>;
+  /**
+   * Pinned first, then newest. By default only live posts: not archived and
+   * not scheduled for later. Editors pass { includeHidden: true }.
+   */
+  listAnnouncements(opts?: { includeHidden?: boolean }): Promise<Announcement[]>;
+  createAnnouncement(input: AnnouncementInput): Promise<Announcement>;
+  updateAnnouncement(id: string, patch: Partial<AnnouncementInput>): Promise<Announcement | undefined>;
   getAnnouncement(id: string): Promise<Announcement | undefined>;
   listEvents(): Promise<PortalEvent[]>;
   getEvent(id: string): Promise<PortalEvent | undefined>;
@@ -73,4 +87,18 @@ export interface PortalDataSource {
   getMeeting(id: string): Promise<Meeting | undefined>;
   createMeeting(meeting: Omit<Meeting, 'id'>): Promise<Meeting>;
   updateMeeting(id: string, patch: Partial<Omit<Meeting, 'id'>>): Promise<Meeting | undefined>;
+
+  // Polls (one response per unit)
+  listPolls(): Promise<Poll[]>;
+  getPoll(id: string): Promise<Poll | undefined>;
+  createPoll(input: PollInput): Promise<ActionResult<Poll>>;
+  listPollResponses(pollId: string): Promise<PollResponse[]>;
+  /** Creates or replaces the unit's answer. Refused once the poll has closed. */
+  submitPollResponse(pollId: string, unit: string, choiceId: string, answeredBy: string): Promise<ActionResult<PollResponse>>;
+
+  // Renovation requests
+  listRenovations(): Promise<RenovationRequest[]>;
+  createRenovation(input: NewRenovationInput): Promise<ActionResult<RenovationRequest>>;
+  updateRenovationStatus(id: string, status: RenovationStatus): Promise<RenovationRequest | undefined>;
+  addRenovationComment(id: string, comment: Omit<RenovationComment, 'id' | 'createdAt'>): Promise<RenovationRequest | undefined>;
 }

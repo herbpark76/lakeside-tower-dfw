@@ -26,8 +26,7 @@ import {
   formatWeekdayInTZ,
   formatMonthDayInTZ,
   getMonthName,
-  monthKeyFromNums,
-} from '../lib/dates';
+  monthKeyFromNums, parseInstant, chicagoTodayKey } from '../lib/dates';
 import { TODAY_ISO } from '../utils/dateUtils';
 import type { EventCategory, PortalEvent } from '../data/types';
 
@@ -56,8 +55,8 @@ export function EventsPage() {
   const [filter, setFilter] = useState<EventCategory | 'All'>('All');
   const [showPast, setShowPast] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(() => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() };
+    const [y, m] = chicagoTodayKey().split('-').map(Number);
+    return { year: y, month: m - 1 };
   });
   const navigate = useNavigate();
 
@@ -444,7 +443,7 @@ function ListEventRow({ event, userId }: { event: PortalEvent; userId: string })
   const userRsvp = findUserRsvp(rsvps, userId);
   const isExternalRsvp = !!event.externalRsvpUrl;
 
-  const d = new Date(event.startsAt);
+  const d = parseInstant(event.startsAt);
   const monthShort = d.toLocaleDateString('en-US', { month: 'short', timeZone: 'America/Chicago' });
   const dayNum = d.toLocaleDateString('en-US', { day: 'numeric', timeZone: 'America/Chicago' });
   const weekdayShort = d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'America/Chicago' });

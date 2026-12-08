@@ -6,7 +6,7 @@ import { PortalLayout } from '../components/PortalLayout';
 import { useAuth } from '../auth/AuthContext';
 import { useEvent, dataSource } from '../data/hooks';
 import { EVENT_CATEGORIES } from '../components/EventBadges';
-import { toChicagoISO } from '../lib/dates';
+import { dayKey, toChicagoISO, parseInstant } from '../lib/dates';
 import { inputClass, labelClass, checkboxLabelClass } from '../components/formStyles';
 import type { PortalEvent, EventCategory, EventStatus } from '../data/types';
 
@@ -73,10 +73,11 @@ function emptyForm(organizerName: string): FormState {
 function eventToForm(event: PortalEvent): FormState {
   const TZ = 'America/Chicago';
   const toLocalInputs = (iso: string) => {
-    const d = new Date(iso);
+    const d = parseInstant(iso);
     return {
-      date: d.toLocaleDateString('en-US', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: TZ }).replace(/\//g, '-'),
-      time: d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ }).replace(/^24/, '00'),
+      // Date inputs need YYYY-MM-DD; both parts are Central time.
+      date: dayKey(iso),
+      time: d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: TZ }),
     };
   };
   const startInputs = toLocalInputs(event.startsAt);

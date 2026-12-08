@@ -22,6 +22,14 @@ import type {
   VisitorPass,
   VisitorPassInput,
   Meeting,
+  AnnouncementInput,
+  Poll,
+  PollInput,
+  PollResponse,
+  RenovationRequest,
+  RenovationStatus,
+  NewRenovationInput,
+  RenovationComment,
 } from './types';
 import { mockAnnouncements } from '../mock/announcements';
 import { mockEvents } from '../mock/events';
@@ -32,12 +40,15 @@ import { mockAmenityStatus } from '../mock/amenities';
 import { mockProjects } from '../mock/projects';
 import { mockIssues } from '../mock/issues';
 import { DEFAULT_PREFERENCES } from '../mock/preferences';
-import { dayKey } from '../lib/dates';
+import { dayKey, parseInstant } from '../lib/dates';
 import { mockSpaces } from '../mock/spaces';
 import { mockReservations } from '../mock/reservations';
 import { mockMoves } from '../mock/moves';
 import { mockVisitors } from '../mock/visitors';
 import { mockMeetings } from '../mock/meetings';
+import { mockPolls, mockPollResponses } from '../mock/polls';
+import { mockRenovations } from '../mock/renovations';
+import { isAnnouncementLive } from '../utils/announcementRules';
 import {
   checkReservationRules,
   formatDay,
@@ -56,6 +67,10 @@ const RESERVATION_STORAGE_KEY = 'lakeside_portal_demo_reservations';
 const MOVE_STORAGE_KEY = 'lakeside_portal_demo_moves';
 const VISITOR_STORAGE_KEY = 'lakeside_portal_demo_visitors';
 const MEETING_STORAGE_KEY = 'lakeside_portal_demo_meetings';
+const ANNOUNCEMENT_STORAGE_KEY = 'lakeside_portal_demo_announcements';
+const POLL_STORAGE_KEY = 'lakeside_portal_demo_polls';
+const POLL_RESPONSE_STORAGE_KEY = 'lakeside_portal_demo_poll_responses';
+const RENOVATION_STORAGE_KEY = 'lakeside_portal_demo_renovations';
 
 function readStored<T>(key: string): T | null {
   try {
@@ -269,6 +284,29 @@ function getMeetings(): Meeting[] {
   return mergeOverlay(mockMeetings, MEETING_STORAGE_KEY);
 }
 
+function getAnnouncements(): Announcement[] {
+  return mergeOverlay(mockAnnouncements, ANNOUNCEMENT_STORAGE_KEY);
+}
+
+function getPolls(): Poll[] {
+  return mergeOverlay(mockPolls, POLL_STORAGE_KEY);
+}
+
+/** Stored answers, keyed "pollId|unit", replace the sample ones for that unit. */
+type StoredPollResponses = Record<string, PollResponse>;
+
+function getPollResponses(): PollResponse[] {
+  const stored = readStored<StoredPollResponses>(POLL_RESPONSE_STORAGE_KEY) ?? {};
+  const byKey = new Map<string, PollResponse>();
+  for (const r of mockPollResponses) byKey.set(`${r.pollId}|${r.unit}`, r);
+  for (const [k, r] of Object.entries(stored)) byKey.set(k, r);
+  return [...byKey.values()];
+}
+
+function getRenovations(): RenovationRequest[] {
+  return mergeOverlay(mockRenovations, RENOVATION_STORAGE_KEY);
+}
+
 function genId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -284,15 +322,34 @@ function boardRank(title: string | undefined): number {
 
 export function createMockDataSource(): PortalDataSource {
   return {
-    async listAnnouncements(): Promise<Announcement[]> {
-      return [...mockAnnouncements].sort((a, b) => {
-        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-        return b.publishedAt.localeCompare(a.publishedAt);
-      });
+    async listAnnouncements(opts?: { includeHidden?: boolean }): Promise<Announcement[]> {
+      const now = Date.now();
+      return getAnnouncements()
+        .filter((a) => opts?.includeHidden || isAnnouncementLive(a, now))
+        .sort((a, b) => {
+          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+          return b.publishedAt.localeCompare(a.publishedAt);
+        });
     },
 
     async getAnnouncement(id: string): Promise<Announcement | undefined> {
-      return mockAnnouncements.find((a) => a.id === id);
+      return getAnnouncements().find((a) => a.id === id);
+    },
+
+    async createAnnouncement(input: AnnouncementInput): Promise<Announcement> {
+      const created: Announcement = { ...input, id: genId('ann') };
+      addToOverlay(ANNOUNCEMENT_STORAGE_KEY, created);
+      return created;
+    },
+
+    async updateAnnouncement(
+      id: string,
+      patch: Partial<AnnouncementInput>,
+    ): Promise<Announcement | undefined> {
+      const current = getAnnouncements().find((a) => a.id === id);
+      if (!current) return undefined;
+      patchOverlay<Announcement>(ANNOUNCEMENT_STORAGE_KEY, id, patch);
+      return { ...current, ...patch };
     },
 
     async listEvents(): Promise<PortalEvent[]> {
@@ -373,7 +430,7 @@ export function createMockDataSource(): PortalDataSource {
       const finalRsvp: Rsvp = { ...rsvp, respondedAt: now };
 
       if (event?.rsvpDeadline) {
-        const deadline = new Date(event.rsvpDeadline);
+        const deadline = parseInstant(event.rsvpDeadline);
         if (new Date(now) > deadline) {
           // RSVPs are closed — return the RSVP unchanged but don't store
           return finalRsvp;
@@ -678,6 +735,115 @@ export function createMockDataSource(): PortalDataSource {
       if (!current) return undefined;
       patchOverlay<Meeting>(MEETING_STORAGE_KEY, id, patch);
       return { ...current, ...patch };
+    },
+
+    // --- Polls ---
+
+    async listPolls(): Promise<Poll[]> {
+      return getPolls().sort((a, b) => a.closesAt.localeCompare(b.closesAt));
+    },
+
+    async getPoll(id: string): Promise<Poll | undefined> {
+      return getPolls().find((p) => p.id === id);
+    },
+
+    async createPoll(input: PollInput): Promise<ActionResult<Poll>> {
+      const choices = input.choices
+        .map((c) => ({ ...c, label: c.label.trim() }))
+        .filter((c) => c.label);
+      if (!input.question.trim()) return { ok: false, error: 'Please enter the question.' };
+      if (choices.length < 2) return { ok: false, error: 'Please give at least two choices.' };
+      if (choices.length > 6) return { ok: false, error: 'A poll can have up to six choices.' };
+      if (!input.closesAt || parseInstant(input.closesAt).getTime() <= Date.now()) {
+        return { ok: false, error: 'Please choose a closing date in the future.' };
+      }
+      const poll: Poll = {
+        ...input,
+        question: input.question.trim(),
+        description: input.description.trim(),
+        choices,
+        id: genId('poll'),
+        createdAt: nowISO(),
+      };
+      addToOverlay(POLL_STORAGE_KEY, poll);
+      return { ok: true, value: poll };
+    },
+
+    async listPollResponses(pollId: string): Promise<PollResponse[]> {
+      return getPollResponses().filter((r) => r.pollId === pollId);
+    },
+
+    async submitPollResponse(
+      pollId: string,
+      unit: string,
+      choiceId: string,
+      answeredBy: string,
+    ): Promise<ActionResult<PollResponse>> {
+      const poll = getPolls().find((p) => p.id === pollId);
+      if (!poll) return { ok: false, error: 'That poll no longer exists.' };
+      if (parseInstant(poll.closesAt).getTime() <= Date.now()) {
+        return { ok: false, error: 'This poll has closed, so answers can no longer change.' };
+      }
+      if (!unit) return { ok: false, error: 'Only owners can answer polls (one answer per unit).' };
+      if (!poll.choices.some((c) => c.id === choiceId)) return { ok: false, error: 'Please choose an answer.' };
+      const response: PollResponse = { pollId, unit, choiceId, answeredBy, respondedAt: nowISO() };
+      const stored = readStored<StoredPollResponses>(POLL_RESPONSE_STORAGE_KEY) ?? {};
+      stored[`${pollId}|${unit}`] = response;
+      writeStored(POLL_RESPONSE_STORAGE_KEY, stored);
+      return { ok: true, value: response };
+    },
+
+    // --- Renovation requests ---
+
+    async listRenovations(): Promise<RenovationRequest[]> {
+      return getRenovations().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+
+    async createRenovation(input: NewRenovationInput): Promise<ActionResult<RenovationRequest>> {
+      if (!input.scope.trim()) return { ok: false, error: 'Please give a short summary of the work.' };
+      if (input.areas.length === 0) return { ok: false, error: 'Please tick at least one area affected.' };
+      if (!input.contractor.trim()) return { ok: false, error: 'Please enter the contractor’s name.' };
+      if (!input.startDate || !input.endDate) return { ok: false, error: 'Please choose planned start and end dates.' };
+      if (input.startDate < todayKey()) return { ok: false, error: 'The start date can’t be in the past.' };
+      if (input.endDate < input.startDate) return { ok: false, error: 'The end date needs to be on or after the start date.' };
+      if (!input.description.trim()) return { ok: false, error: 'Please describe the work.' };
+      const now = nowISO();
+      const request: RenovationRequest = {
+        ...input,
+        scope: input.scope.trim(),
+        contractor: input.contractor.trim(),
+        description: input.description.trim(),
+        id: genId('reno'),
+        status: 'submitted',
+        comments: [],
+        createdAt: now,
+        updatedAt: now,
+      };
+      addToOverlay(RENOVATION_STORAGE_KEY, request);
+      return { ok: true, value: request };
+    },
+
+    async updateRenovationStatus(id: string, status: RenovationStatus): Promise<RenovationRequest | undefined> {
+      const current = getRenovations().find((r) => r.id === id);
+      if (!current) return undefined;
+      const patch = { status, updatedAt: nowISO() };
+      patchOverlay<RenovationRequest>(RENOVATION_STORAGE_KEY, id, patch);
+      return { ...current, ...patch };
+    },
+
+    async addRenovationComment(
+      id: string,
+      comment: Omit<RenovationComment, 'id' | 'createdAt'>,
+    ): Promise<RenovationRequest | undefined> {
+      const current = getRenovations().find((r) => r.id === id);
+      if (!current || !comment.text.trim()) return current;
+      const now = nowISO();
+      const comments = [
+        ...current.comments,
+        { ...comment, text: comment.text.trim(), id: genId('comment'), createdAt: now },
+      ];
+      patchOverlay<RenovationRequest>(RENOVATION_STORAGE_KEY, id, { comments, updatedAt: now });
+      return { ...current, comments, updatedAt: now };
     },
   };
 }

@@ -10,7 +10,7 @@ import { DocumentRow } from '../components/DocumentRow';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '../components/formStyles';
 import { useAuth } from '../auth/AuthContext';
 import { useDocuments, useMeeting } from '../data/hooks';
-import { formatEventRange } from '../lib/dates';
+import { formatEventRange, parseInstant } from '../lib/dates';
 
 /** Markdown text with an inline editor for board and staff. */
 function EditableText({
@@ -108,7 +108,7 @@ export function MeetingDetailPage() {
 
   const docs = documents.filter((d) => d.relatedMeetingId === id);
   const isUpcoming = meeting
-    ? new Date(meeting.endsAt ?? meeting.startsAt).getTime() >= Date.now()
+    ? parseInstant(meeting.endsAt ?? meeting.startsAt).getTime() >= Date.now()
     : false;
 
   return (

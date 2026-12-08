@@ -10,8 +10,7 @@ import {
   getMonthName,
   parseMonthParam,
   monthKeyFromNums,
-  dayKey,
-} from '../lib/dates';
+  dayKey, parseInstant, chicagoTodayKey } from '../lib/dates';
 import type { PortalEvent } from '../data/types';
 
 const ACCENT_PRESETS = [
@@ -104,7 +103,7 @@ function FlyerContent({
           </p>
         )}
         {monthEvents.map((e) => {
-          const d = new Date(e.startsAt);
+          const d = parseInstant(e.startsAt);
           const weekday = d.toLocaleDateString('en-US', {
             weekday: 'short',
             timeZone: 'America/Chicago',
@@ -203,8 +202,8 @@ export function EventsFlyerPage() {
   const { year, month } = useMemo(() => {
     const parsed = parseMonthParam(monthParam);
     if (parsed) return parsed;
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() };
+    const [y, m] = chicagoTodayKey().split('-').map(Number);
+    return { year: y, month: m - 1 };
   }, [monthParam]);
 
   const accent = ACCENT_PRESETS[accentIdx];

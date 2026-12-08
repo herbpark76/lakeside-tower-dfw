@@ -23,7 +23,13 @@ export interface Announcement {
   authorTitle: string;
   updatedAt?: string; // ISO date
   attachments?: Attachment[];
+  /** Set when a post is scheduled: it stays hidden from owners until this ISO datetime. */
+  scheduledAt?: string;
+  /** Archived posts are hidden from owners; staff and board can restore them. */
+  archived?: boolean;
 }
+
+export type AnnouncementInput = Omit<Announcement, 'id'>;
 
 export type EventCategory =
   | 'Holidays'
@@ -327,3 +333,81 @@ export interface Meeting {
   agenda: string; // markdown
   recap?: string; // markdown, past meetings
 }
+
+// ---------------------------------------------------------------------------
+// Polls & Surveys
+// ---------------------------------------------------------------------------
+
+export interface PollChoice {
+  id: string;
+  label: string;
+}
+
+export interface Poll {
+  id: string;
+  question: string;
+  description: string;
+  choices: PollChoice[]; // 2 to 6
+  closesAt: string; // ISO datetime
+  /** If false, owners see results only after the poll closes. Board and staff always see them. */
+  showResultsBeforeClose: boolean;
+  createdBy: string; // display name
+  createdAt: string; // ISO datetime
+}
+
+export type PollInput = Omit<Poll, 'id' | 'createdAt'>;
+
+/** One response per unit. Anyone in the unit can change it until the poll closes. */
+export interface PollResponse {
+  pollId: string;
+  unit: string;
+  choiceId: string;
+  answeredBy: string; // display name
+  respondedAt: string; // ISO datetime
+}
+
+// ---------------------------------------------------------------------------
+// Renovation Requests (architectural review)
+// ---------------------------------------------------------------------------
+
+export type RenovationArea =
+  | 'Flooring'
+  | 'Kitchen'
+  | 'Bath'
+  | 'Electrical'
+  | 'Plumbing'
+  | 'Walls'
+  | 'Windows/Doors'
+  | 'Other';
+
+export type RenovationStatus = 'submitted' | 'under_review' | 'more_info' | 'approved' | 'declined';
+
+export interface RenovationComment {
+  id: string;
+  authorName: string;
+  authorRole: 'owner' | 'board';
+  text: string;
+  createdAt: string; // ISO datetime
+}
+
+export interface RenovationRequest {
+  id: string;
+  scope: string; // short summary
+  areas: RenovationArea[];
+  contractor: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  description: string;
+  status: RenovationStatus;
+  comments: RenovationComment[];
+  userId: string;
+  residentName: string;
+  unit: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NewRenovationInput = Pick<
+  RenovationRequest,
+  'scope' | 'areas' | 'contractor' | 'startDate' | 'endDate' | 'description' | 'userId' | 'residentName' | 'unit'
+>;

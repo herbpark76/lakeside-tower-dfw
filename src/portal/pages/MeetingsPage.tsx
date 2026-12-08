@@ -8,7 +8,7 @@ import { BackLink, EmptyNote, ErrorNote, RoleNote } from '../components/ServiceU
 import { inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from '../components/formStyles';
 import { useAuth } from '../auth/AuthContext';
 import { useDocuments, useMeetings } from '../data/hooks';
-import { formatEventRange, toChicagoISO } from '../lib/dates';
+import { formatEventRange, toChicagoISO, parseInstant } from '../lib/dates';
 import type { Meeting, MeetingType } from '../data/types';
 
 const MEETING_TYPES: MeetingType[] = ['Board Meeting', 'Town Hall', 'Annual Meeting', 'Committee'];
@@ -143,7 +143,7 @@ export function MeetingsPage() {
 
   const now = new Date().toISOString();
   const shown = meetings.filter((m) => filter === 'All' || m.type === filter);
-  const isUpcoming = (m: Meeting) => new Date(m.endsAt ?? m.startsAt).toISOString() >= now;
+  const isUpcoming = (m: Meeting) => parseInstant(m.endsAt ?? m.startsAt).toISOString() >= now;
   // Upcoming: soonest first. Past: most recent first.
   const upcoming = shown.filter(isUpcoming).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const past = shown.filter((m) => !isUpcoming(m));

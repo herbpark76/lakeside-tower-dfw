@@ -4,8 +4,8 @@ import {
   monthKey,
   monthKeyFromNums,
   dayKeyFromDate,
-  formatMonthHeading,
-} from '../lib/dates';
+  chicagoTodayKey,
+  formatMonthHeading, parseInstant } from '../lib/dates';
 
 export interface CalendarDay {
   date: Date;
@@ -24,9 +24,7 @@ export function getCalendarDays(
   const startDate = new Date(firstOfMonth);
   startDate.setDate(startDate.getDate() - startDay);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const todayKey = dayKeyFromDate(today);
+  const todayKey = chicagoTodayKey();
 
   const days: CalendarDay[] = [];
   for (let i = 0; i < 42; i++) {
@@ -102,7 +100,7 @@ function escapeICS(text: string): string {
 }
 
 function toICSDateTime(isoStr: string): string {
-  const d = new Date(isoStr);
+  const d = parseInstant(isoStr);
   const PAD = (n: number) => String(n).padStart(2, '0');
   return `${d.getUTCFullYear()}${PAD(d.getUTCMonth() + 1)}${PAD(d.getUTCDate())}T${PAD(d.getUTCHours())}${PAD(d.getUTCMinutes())}00Z`;
 }
@@ -112,7 +110,7 @@ export function generateICS(event: CalendarItem): string {
   const dtEnd = event.endsAt
     ? toICSDateTime(event.endsAt)
     : toICSDateTime(
-        new Date(new Date(event.startsAt).getTime() + 60 * 60 * 1000).toISOString(),
+        new Date(parseInstant(event.startsAt).getTime() + 60 * 60 * 1000).toISOString(),
       );
 
   const lines = [
@@ -147,8 +145,8 @@ export function downloadICS(event: CalendarItem): void {
 }
 
 export function getGoogleCalendarUrl(event: CalendarItem): string {
-  const s = new Date(event.startsAt);
-  const e = event.endsAt ? new Date(event.endsAt) : new Date(s.getTime() + 60 * 60 * 1000);
+  const s = parseInstant(event.startsAt);
+  const e = event.endsAt ? parseInstant(event.endsAt) : new Date(s.getTime() + 60 * 60 * 1000);
   const fmt = (d: Date) =>
     d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
