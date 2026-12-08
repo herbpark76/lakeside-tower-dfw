@@ -2,10 +2,14 @@ import { Link } from 'react-router-dom';
 import { Head } from 'vite-react-ssg';
 import {
   ArrowRight,
+  Building2,
+  CalendarCheck,
+  ConciergeBell,
   FileText,
+  Landmark,
   Users,
+  UserCheck,
   Pin,
-  Calendar,
   Paperclip,
 } from 'lucide-react';
 import { PortalLayout } from '../components/PortalLayout';
@@ -88,6 +92,16 @@ function EventCard({ event, headcount, userRsvpStatus, isEvite }: { event: { id:
     </Link>
   );
 }
+
+const QUICK_LINKS = [
+  { label: 'Building', to: '/portal/building', icon: Building2 },
+  { label: 'Services', to: '/portal/services', icon: ConciergeBell },
+  { label: 'Amenity Reservations', to: '/portal/services/reservations', icon: CalendarCheck },
+  { label: 'Visitors & Vendors', to: '/portal/services/visitors', icon: UserCheck },
+  { label: 'Documents', to: '/portal/documents', icon: FileText },
+  { label: 'Meetings', to: '/portal/documents/meetings', icon: Landmark },
+  { label: 'Directory', to: '/portal/directory', icon: Users },
+];
 
 export function PortalHomePage() {
   const { user } = useAuth();
@@ -199,36 +213,19 @@ export function PortalHomePage() {
 
               <div className="space-y-3">
                 <h2 className="serif text-2xl text-lake">Quick links</h2>
-                <Link
-                  to="/portal/building"
-                  className="flex items-center justify-between border border-lake/10 bg-white px-5 py-4 transition hover:border-brass"
-                >
-                  <span className="flex items-center gap-3 text-[14px] font-semibold text-lake">
-                    <Calendar size={16} className="text-brass-on-light" />
-                    Building
-                  </span>
-                  <ArrowRight size={15} className="text-lake/40" />
-                </Link>
-                <Link
-                  to="/portal/documents"
-                  className="flex items-center justify-between border border-lake/10 bg-white px-5 py-4 transition hover:border-brass"
-                >
-                  <span className="flex items-center gap-3 text-[14px] font-semibold text-lake">
-                    <FileText size={16} className="text-brass-on-light" />
-                    Documents
-                  </span>
-                  <ArrowRight size={15} className="text-lake/40" />
-                </Link>
-                <Link
-                  to="/portal/directory"
-                  className="flex items-center justify-between border border-lake/10 bg-white px-5 py-4 transition hover:border-brass"
-                >
-                  <span className="flex items-center gap-3 text-[14px] font-semibold text-lake">
-                    <Users size={16} className="text-brass-on-light" />
-                    Directory
-                  </span>
-                  <ArrowRight size={15} className="text-lake/40" />
-                </Link>
+                {QUICK_LINKS.map(({ label, to, icon: Icon }) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    className="flex items-center justify-between border border-lake/10 bg-white px-5 py-4 transition hover:border-brass"
+                  >
+                    <span className="flex items-center gap-3 text-[14px] font-semibold text-lake">
+                      <Icon size={16} className="text-brass-on-light" />
+                      {label}
+                    </span>
+                    <ArrowRight size={15} className="text-lake/40" />
+                  </Link>
+                ))}
               </div>
             </div>
           </div>

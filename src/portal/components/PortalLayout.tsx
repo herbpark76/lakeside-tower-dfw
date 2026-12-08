@@ -8,6 +8,7 @@ const PORTAL_NAV = [
   { label: 'Announcements', to: '/portal/announcements' },
   { label: 'Events', to: '/portal/events' },
   { label: 'Building', to: '/portal/building' },
+  { label: 'Services', to: '/portal/services' },
   { label: 'Documents', to: '/portal/documents' },
   { label: 'Directory', to: '/portal/directory' },
 ] as const;
@@ -80,7 +81,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
 
           <div className="hidden items-center gap-4 xl:flex">
             {user && (
-              <span className="flex min-w-0 items-baseline gap-1.5 text-[13px] text-lake/70">
+              <span className="hidden min-w-0 items-baseline gap-1.5 text-[13px] text-lake/70 2xl:flex">
                 <span className="truncate font-semibold text-lake/80">{user.displayName}</span>
                 <span className="shrink-0 text-[11px] text-lake/40">
                   {user.role === 'staff' && user.staffTitle

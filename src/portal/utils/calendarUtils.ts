@@ -82,6 +82,17 @@ export function groupEventsByMonth(
 
 // --- ICS file generation ---
 
+/** Anything that can go on a calendar: events, and meetings (see MeetingDetailPage). */
+export interface CalendarItem {
+  id: string;
+  title: string;
+  description: string;
+  startsAt: string;
+  endsAt?: string;
+  location: string;
+  locationTBD?: boolean;
+}
+
 function escapeICS(text: string): string {
   return text
     .replace(/\\/g, '\\\\')
@@ -96,7 +107,7 @@ function toICSDateTime(isoStr: string): string {
   return `${d.getUTCFullYear()}${PAD(d.getUTCMonth() + 1)}${PAD(d.getUTCDate())}T${PAD(d.getUTCHours())}${PAD(d.getUTCMinutes())}00Z`;
 }
 
-export function generateICS(event: PortalEvent): string {
+export function generateICS(event: CalendarItem): string {
   const dtStart = toICSDateTime(event.startsAt);
   const dtEnd = event.endsAt
     ? toICSDateTime(event.endsAt)
@@ -122,7 +133,7 @@ export function generateICS(event: PortalEvent): string {
   return lines.join('\r\n');
 }
 
-export function downloadICS(event: PortalEvent): void {
+export function downloadICS(event: CalendarItem): void {
   const ics = generateICS(event);
   const blob = new Blob([ics], { type: 'text/calendar' });
   const url = URL.createObjectURL(blob);
@@ -135,7 +146,7 @@ export function downloadICS(event: PortalEvent): void {
   URL.revokeObjectURL(url);
 }
 
-export function getGoogleCalendarUrl(event: PortalEvent): string {
+export function getGoogleCalendarUrl(event: CalendarItem): string {
   const s = new Date(event.startsAt);
   const e = event.endsAt ? new Date(event.endsAt) : new Date(s.getTime() + 60 * 60 * 1000);
   const fmt = (d: Date) =>

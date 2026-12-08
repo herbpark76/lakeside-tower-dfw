@@ -58,6 +58,7 @@ export const mockDocuments: PortalDocument[] = [
     category: 'Meetings',
     date: daysFromNow(-30),
     fileSizeLabel: '95 KB',
+    relatedMeetingId: 'meeting-board-last',
   },
   {
     id: 'doc-board-agenda-next',
@@ -65,6 +66,7 @@ export const mockDocuments: PortalDocument[] = [
     category: 'Meetings',
     date: daysFromNow(-2),
     fileSizeLabel: '48 KB',
+    relatedMeetingId: 'meeting-board-next',
   },
   // Financials
   {

@@ -193,3 +193,137 @@ export interface MemberPreferences {
   directory: DirectoryListingPreferences;
   savedAt?: string; // ISO datetime
 }
+
+// ---------------------------------------------------------------------------
+// Amenity Reservations
+// ---------------------------------------------------------------------------
+
+/** 'overnight' spaces book by the night; 'timeblock' spaces book hours on one day. */
+export type BookingType = 'overnight' | 'timeblock';
+
+export interface BookableSpace {
+  id: string;
+  name: string;
+  description: string;
+  capacity: number; // max guests
+  bookingType: BookingType;
+  /** Overnight spaces: most nights per stay. */
+  maxNights?: number;
+  /** Time-block spaces: earliest start / latest end hour (24h) and longest block. */
+  openHour?: number;
+  closeHour?: number;
+  maxHours?: number;
+  rule: string; // plain-language booking rule
+}
+
+export type ReservationStatus = 'requested' | 'approved' | 'declined' | 'cancelled';
+
+export interface Reservation {
+  id: string;
+  spaceId: string;
+  /** YYYY-MM-DD. For overnight stays, the first night. */
+  startDate: string;
+  /** YYYY-MM-DD. For overnight stays, the check-out day; same as startDate for time blocks. */
+  endDate: string;
+  /** HH:MM (24h, America/Chicago). Time blocks only. */
+  startTime?: string;
+  endTime?: string;
+  guests: number;
+  notes: string;
+  status: ReservationStatus;
+  staffNote?: string;
+  userId: string;
+  residentName: string;
+  unit: string;
+  createdAt: string; // ISO datetime
+  updatedAt: string; // ISO datetime
+}
+
+export type NewReservationInput = Pick<
+  Reservation,
+  'spaceId' | 'startDate' | 'endDate' | 'startTime' | 'endTime' | 'guests' | 'notes' | 'userId' | 'residentName' | 'unit'
+>;
+
+/** Result of an action that can be refused (e.g. a slot that's already taken). */
+export type ActionResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+// ---------------------------------------------------------------------------
+// Moves & Deliveries
+// ---------------------------------------------------------------------------
+
+export type MoveType = 'Move In' | 'Move Out' | 'Large Delivery' | 'Contractor Load-In';
+
+export type TimeWindow = 'morning' | 'midday' | 'afternoon';
+
+export type MoveStatus = 'requested' | 'confirmed' | 'declined' | 'completed' | 'cancelled';
+
+export interface MoveRequest {
+  id: string;
+  type: MoveType;
+  date: string; // YYYY-MM-DD
+  window: TimeWindow;
+  company: string;
+  needsElevator: boolean;
+  notes: string;
+  status: MoveStatus;
+  staffNote?: string;
+  userId: string;
+  residentName: string;
+  unit: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NewMoveInput = Pick<
+  MoveRequest,
+  'type' | 'date' | 'window' | 'company' | 'needsElevator' | 'notes' | 'userId' | 'residentName' | 'unit'
+>;
+
+// ---------------------------------------------------------------------------
+// Visitors & Vendors
+// ---------------------------------------------------------------------------
+
+export type VisitorType = 'Guest' | 'Contractor' | 'Cleaner' | 'Delivery' | 'Other';
+
+export interface VisitorPass {
+  id: string;
+  visitorName: string;
+  type: VisitorType;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD (same as startDate for a single day)
+  /** Expected every week on the start date's weekday, from startDate to endDate. */
+  recurringWeekly: boolean;
+  /** Front desk may let them into the residence when the owner is out. */
+  allowEntry: boolean;
+  notes: string;
+  status: 'active' | 'cancelled';
+  /** Days (YYYY-MM-DD) → check-in time (ISO datetime), recorded by the front desk. */
+  checkIns: Record<string, string>;
+  userId: string;
+  residentName: string;
+  unit: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type VisitorPassInput = Pick<
+  VisitorPass,
+  'visitorName' | 'type' | 'startDate' | 'endDate' | 'recurringWeekly' | 'allowEntry' | 'notes' | 'userId' | 'residentName' | 'unit'
+>;
+
+// ---------------------------------------------------------------------------
+// Meetings
+// ---------------------------------------------------------------------------
+
+export type MeetingType = 'Board Meeting' | 'Town Hall' | 'Annual Meeting' | 'Committee';
+
+export interface Meeting {
+  id: string;
+  title: string;
+  type: MeetingType;
+  startsAt: string; // ISO datetime
+  endsAt?: string; // ISO datetime
+  location: string;
+  agenda: string; // markdown
+  recap?: string; // markdown, past meetings
+}

@@ -31,6 +31,12 @@ import { BuildingPage } from '@/portal/pages/BuildingPage';
 import { DocumentsPage } from '@/portal/pages/DocumentsPage';
 import { DirectoryPage } from '@/portal/pages/DirectoryPage';
 import { PreferencesPage } from '@/portal/pages/PreferencesPage';
+import { ServicesPage } from '@/portal/pages/ServicesPage';
+import { ReservationsPage } from '@/portal/pages/ReservationsPage';
+import { MovesPage } from '@/portal/pages/MovesPage';
+import { VisitorsPage } from '@/portal/pages/VisitorsPage';
+import { MeetingsPage } from '@/portal/pages/MeetingsPage';
+import { MeetingDetailPage } from '@/portal/pages/MeetingDetailPage';
 import { useReveal, useRevealStagger } from '@/hooks/useReveal';
 import { contacts } from '@/data/contacts';
 import { floorPlans, type FloorPlan } from '@/data/floorPlans';
@@ -1981,6 +1987,12 @@ export const routes = [
       { path: 'events/:id/edit', element: <RequireAuth><EventEditorPage /></RequireAuth> },
       { path: 'building', element: <RequireAuth><BuildingPage /></RequireAuth> },
       { path: 'documents', element: <RequireAuth><DocumentsPage /></RequireAuth> },
+      { path: 'documents/meetings', element: <RequireAuth><MeetingsPage /></RequireAuth> },
+      { path: 'documents/meetings/:id', element: <RequireAuth><MeetingDetailPage /></RequireAuth> },
+      { path: 'services', element: <RequireAuth><ServicesPage /></RequireAuth> },
+      { path: 'services/reservations', element: <RequireAuth><ReservationsPage /></RequireAuth> },
+      { path: 'services/moves', element: <RequireAuth><MovesPage /></RequireAuth> },
+      { path: 'services/visitors', element: <RequireAuth><VisitorsPage /></RequireAuth> },
       { path: 'directory', element: <RequireAuth><DirectoryPage /></RequireAuth> },
       { path: 'preferences', element: <RequireAuth><PreferencesPage /></RequireAuth> },
     ],

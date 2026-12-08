@@ -12,6 +12,16 @@ import type {
   IssueStatus,
   NewIssueInput,
   MemberPreferences,
+  ActionResult,
+  Reservation,
+  ReservationStatus,
+  NewReservationInput,
+  MoveRequest,
+  MoveStatus,
+  NewMoveInput,
+  VisitorPass,
+  VisitorPassInput,
+  Meeting,
 } from './types';
 import { mockAnnouncements } from '../mock/announcements';
 import { mockEvents } from '../mock/events';
@@ -23,12 +33,29 @@ import { mockProjects } from '../mock/projects';
 import { mockIssues } from '../mock/issues';
 import { DEFAULT_PREFERENCES } from '../mock/preferences';
 import { dayKey } from '../lib/dates';
+import { mockSpaces } from '../mock/spaces';
+import { mockReservations } from '../mock/reservations';
+import { mockMoves } from '../mock/moves';
+import { mockVisitors } from '../mock/visitors';
+import { mockMeetings } from '../mock/meetings';
+import {
+  checkReservationRules,
+  formatDay,
+  holdsElevator,
+  reservationsOverlap,
+  todayKey,
+  TIME_WINDOWS,
+} from '../utils/serviceRules';
 
 const RSVP_STORAGE_KEY = 'lakeside_portal_demo_rsvps';
 const EVENT_STORAGE_KEY = 'lakeside_portal_demo_events';
 const AMENITY_STORAGE_KEY = 'lakeside_portal_demo_amenities';
 const ISSUE_STORAGE_KEY = 'lakeside_portal_demo_issues';
 const PREFERENCES_STORAGE_KEY = 'lakeside_portal_demo_preferences';
+const RESERVATION_STORAGE_KEY = 'lakeside_portal_demo_reservations';
+const MOVE_STORAGE_KEY = 'lakeside_portal_demo_moves';
+const VISITOR_STORAGE_KEY = 'lakeside_portal_demo_visitors';
+const MEETING_STORAGE_KEY = 'lakeside_portal_demo_meetings';
 
 function readStored<T>(key: string): T | null {
   try {
@@ -194,6 +221,52 @@ function applyListingPreferences(entry: DirectoryEntry): DirectoryEntry {
     email: directory.shareEmail ? entry.email : undefined,
     phone: directory.sharePhone ? entry.phone : undefined,
   };
+}
+
+// --- Generic overlay storage: new items + edits to sample items ---
+// Used by reservations, moves, visitors and meetings. The sample data stays
+// in code; localStorage holds only what changed in this browser.
+type Overlay<T> = { created: T[]; patches: Record<string, Partial<T>> };
+
+function readOverlay<T>(key: string): Overlay<T> {
+  return readStored<Overlay<T>>(key) ?? { created: [], patches: {} };
+}
+
+function mergeOverlay<T extends { id: string }>(seed: T[], key: string): T[] {
+  const stored = readOverlay<T>(key);
+  return [...seed, ...stored.created].map((item) =>
+    stored.patches[item.id] ? { ...item, ...stored.patches[item.id] } : item,
+  );
+}
+
+function addToOverlay<T>(key: string, item: T): void {
+  const stored = readOverlay<T>(key);
+  stored.created.push(item);
+  writeStored(key, stored);
+}
+
+function patchOverlay<T>(key: string, id: string, patch: Partial<T>): void {
+  const stored = readOverlay<T>(key);
+  stored.patches[id] = { ...stored.patches[id], ...patch };
+  writeStored(key, stored);
+}
+
+const nowISO = () => new Date().toISOString();
+
+function getReservations(): Reservation[] {
+  return mergeOverlay(mockReservations, RESERVATION_STORAGE_KEY);
+}
+
+function getMoves(): MoveRequest[] {
+  return mergeOverlay(mockMoves, MOVE_STORAGE_KEY);
+}
+
+function getVisitors(): VisitorPass[] {
+  return mergeOverlay(mockVisitors, VISITOR_STORAGE_KEY);
+}
+
+function getMeetings(): Meeting[] {
+  return mergeOverlay(mockMeetings, MEETING_STORAGE_KEY);
 }
 
 function genId(prefix: string): string {
@@ -435,6 +508,176 @@ export function createMockDataSource(): PortalDataSource {
       stored[userId] = saved;
       writeStored(PREFERENCES_STORAGE_KEY, stored);
       return saved;
+    },
+
+    // --- Amenity reservations ---
+
+    async listSpaces() {
+      return [...mockSpaces];
+    },
+
+    async listReservations(): Promise<Reservation[]> {
+      return getReservations().sort((a, b) =>
+        (a.startDate + (a.startTime ?? '')).localeCompare(b.startDate + (b.startTime ?? '')),
+      );
+    },
+
+    async createReservation(input: NewReservationInput): Promise<ActionResult<Reservation>> {
+      const space = mockSpaces.find((s) => s.id === input.spaceId);
+      if (!space) return { ok: false, error: 'Please choose a space.' };
+      const ruleError = checkReservationRules(space, input);
+      if (ruleError) return { ok: false, error: ruleError };
+      const now = nowISO();
+      const reservation: Reservation = {
+        ...input,
+        id: genId('resv'),
+        status: 'requested',
+        createdAt: now,
+        updatedAt: now,
+      };
+      const clash = getReservations().find(
+        (r) => r.status === 'approved' && reservationsOverlap(r, reservation),
+      );
+      if (clash) {
+        return {
+          ok: false,
+          error: `Sorry, the ${space.name} is already booked then. Check the week view for open times.`,
+        };
+      }
+      addToOverlay(RESERVATION_STORAGE_KEY, reservation);
+      return { ok: true, value: reservation };
+    },
+
+    async updateReservationStatus(
+      id: string,
+      status: ReservationStatus,
+      staffNote?: string,
+    ): Promise<ActionResult<Reservation>> {
+      const all = getReservations();
+      const current = all.find((r) => r.id === id);
+      if (!current) return { ok: false, error: 'That reservation no longer exists.' };
+      if (status === 'approved') {
+        const clash = all.find(
+          (r) => r.id !== id && r.status === 'approved' && reservationsOverlap(r, current),
+        );
+        if (clash) {
+          return {
+            ok: false,
+            error: `Can't approve: it overlaps an approved reservation for ${clash.unit}. Decline it with a note instead.`,
+          };
+        }
+      }
+      const patch: Partial<Reservation> = { status, updatedAt: nowISO() };
+      if (staffNote !== undefined) patch.staffNote = staffNote;
+      patchOverlay(RESERVATION_STORAGE_KEY, id, patch);
+      return { ok: true, value: { ...current, ...patch } };
+    },
+
+    // --- Moves & deliveries ---
+
+    async listMoves(): Promise<MoveRequest[]> {
+      const order = TIME_WINDOWS.map((w) => w.id);
+      return getMoves().sort(
+        (a, b) => a.date.localeCompare(b.date) || order.indexOf(a.window) - order.indexOf(b.window),
+      );
+    },
+
+    async createMove(input: NewMoveInput): Promise<ActionResult<MoveRequest>> {
+      if (!input.date) return { ok: false, error: 'Please choose a date.' };
+      if (input.date < todayKey()) return { ok: false, error: 'Please choose a date that hasn’t passed.' };
+      if (!input.company.trim()) return { ok: false, error: 'Please enter the company name.' };
+      if (input.needsElevator) {
+        const taken = getMoves().find(
+          (m) => holdsElevator(m) && m.date === input.date && m.window === input.window,
+        );
+        if (taken) {
+          const w = TIME_WINDOWS.find((t) => t.id === input.window);
+          return {
+            ok: false,
+            error: `The service elevator is already booked on ${formatDay(input.date)} in the ${w?.label.toLowerCase()}. Please pick another window or day.`,
+          };
+        }
+      }
+      const now = nowISO();
+      const move: MoveRequest = { ...input, id: genId('move'), status: 'requested', createdAt: now, updatedAt: now };
+      addToOverlay(MOVE_STORAGE_KEY, move);
+      return { ok: true, value: move };
+    },
+
+    async updateMoveStatus(
+      id: string,
+      status: MoveStatus,
+      staffNote?: string,
+    ): Promise<ActionResult<MoveRequest>> {
+      const current = getMoves().find((m) => m.id === id);
+      if (!current) return { ok: false, error: 'That request no longer exists.' };
+      const patch: Partial<MoveRequest> = { status, updatedAt: nowISO() };
+      if (staffNote !== undefined) patch.staffNote = staffNote;
+      patchOverlay(MOVE_STORAGE_KEY, id, patch);
+      return { ok: true, value: { ...current, ...patch } };
+    },
+
+    // --- Visitors & vendors ---
+
+    async listVisitors(): Promise<VisitorPass[]> {
+      return getVisitors().sort((a, b) => a.startDate.localeCompare(b.startDate));
+    },
+
+    async saveVisitor(input: VisitorPassInput, id?: string): Promise<ActionResult<VisitorPass>> {
+      if (!input.visitorName.trim()) return { ok: false, error: 'Please enter the visitor’s name.' };
+      if (!input.startDate) return { ok: false, error: 'Please choose a date.' };
+      const endDate = input.endDate || input.startDate;
+      if (endDate < input.startDate) {
+        return { ok: false, error: 'The last day needs to be on or after the first day.' };
+      }
+      const clean = { ...input, visitorName: input.visitorName.trim(), endDate };
+      if (id) {
+        const current = getVisitors().find((v) => v.id === id);
+        if (!current) return { ok: false, error: 'That visitor no longer exists.' };
+        const patch: Partial<VisitorPass> = { ...clean, updatedAt: nowISO() };
+        patchOverlay(VISITOR_STORAGE_KEY, id, patch);
+        return { ok: true, value: { ...current, ...patch } };
+      }
+      if (endDate < todayKey()) return { ok: false, error: 'Please choose dates that haven’t passed.' };
+      const now = nowISO();
+      const pass: VisitorPass = { ...clean, id: genId('vis'), status: 'active', checkIns: {}, createdAt: now, updatedAt: now };
+      addToOverlay(VISITOR_STORAGE_KEY, pass);
+      return { ok: true, value: pass };
+    },
+
+    async cancelVisitor(id: string): Promise<void> {
+      patchOverlay<VisitorPass>(VISITOR_STORAGE_KEY, id, { status: 'cancelled', updatedAt: nowISO() });
+    },
+
+    async checkInVisitor(id: string, day: string): Promise<VisitorPass | undefined> {
+      const current = getVisitors().find((v) => v.id === id);
+      if (!current) return undefined;
+      const checkIns = { ...current.checkIns, [day]: nowISO() };
+      patchOverlay<VisitorPass>(VISITOR_STORAGE_KEY, id, { checkIns });
+      return { ...current, checkIns };
+    },
+
+    // --- Meetings ---
+
+    async listMeetings(): Promise<Meeting[]> {
+      return getMeetings().sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+    },
+
+    async getMeeting(id: string): Promise<Meeting | undefined> {
+      return getMeetings().find((m) => m.id === id);
+    },
+
+    async createMeeting(meeting: Omit<Meeting, 'id'>): Promise<Meeting> {
+      const created: Meeting = { ...meeting, id: genId('meeting') };
+      addToOverlay(MEETING_STORAGE_KEY, created);
+      return created;
+    },
+
+    async updateMeeting(id: string, patch: Partial<Omit<Meeting, 'id'>>): Promise<Meeting | undefined> {
+      const current = getMeetings().find((m) => m.id === id);
+      if (!current) return undefined;
+      patchOverlay<Meeting>(MEETING_STORAGE_KEY, id, patch);
+      return { ...current, ...patch };
     },
   };
 }

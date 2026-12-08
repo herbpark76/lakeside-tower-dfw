@@ -13,6 +13,16 @@ import type {
   IssueStatus,
   NewIssueInput,
   MemberPreferences,
+  BookableSpace,
+  Reservation,
+  ReservationStatus,
+  NewReservationInput,
+  MoveRequest,
+  MoveStatus,
+  NewMoveInput,
+  VisitorPass,
+  VisitorPassInput,
+  Meeting,
 } from './types';
 
 const dataSource = createMockDataSource();
@@ -232,4 +242,138 @@ export function usePreferences(userId: string | undefined) {
   );
 
   return { preferences: data, loading, savePreferences };
+}
+
+/** Load a list from the data source, with a refresh function. */
+function useList<T>(load: () => Promise<T[]>) {
+  const [data, setData] = useState<T[]>([]);
+  const [loading, setLoading] = useState(true);
+  const refresh = useCallback(() => {
+    load().then((d) => {
+      setData(d);
+      setLoading(false);
+    });
+  }, [load]);
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+  return { data, loading, refresh };
+}
+
+const loadSpaces = () => dataSource.listSpaces();
+const loadReservations = () => dataSource.listReservations();
+const loadMoves = () => dataSource.listMoves();
+const loadVisitors = () => dataSource.listVisitors();
+const loadMeetings = () => dataSource.listMeetings();
+
+export function useSpaces() {
+  const { data, loading } = useList<BookableSpace>(loadSpaces);
+  return { spaces: data, loading };
+}
+
+export function useReservations() {
+  const { data, loading, refresh } = useList<Reservation>(loadReservations);
+  const createReservation = useCallback(
+    async (input: NewReservationInput) => {
+      const result = await dataSource.createReservation(input);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+  const updateReservationStatus = useCallback(
+    async (id: string, status: ReservationStatus, staffNote?: string) => {
+      const result = await dataSource.updateReservationStatus(id, status, staffNote);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+  return { reservations: data, loading, createReservation, updateReservationStatus };
+}
+
+export function useMoves() {
+  const { data, loading, refresh } = useList<MoveRequest>(loadMoves);
+  const createMove = useCallback(
+    async (input: NewMoveInput) => {
+      const result = await dataSource.createMove(input);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+  const updateMoveStatus = useCallback(
+    async (id: string, status: MoveStatus, staffNote?: string) => {
+      const result = await dataSource.updateMoveStatus(id, status, staffNote);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+  return { moves: data, loading, createMove, updateMoveStatus };
+}
+
+export function useVisitors() {
+  const { data, loading, refresh } = useList<VisitorPass>(loadVisitors);
+  const saveVisitor = useCallback(
+    async (input: VisitorPassInput, id?: string) => {
+      const result = await dataSource.saveVisitor(input, id);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+  const cancelVisitor = useCallback(
+    async (id: string) => {
+      await dataSource.cancelVisitor(id);
+      refresh();
+    },
+    [refresh],
+  );
+  const checkInVisitor = useCallback(
+    async (id: string, day: string) => {
+      await dataSource.checkInVisitor(id, day);
+      refresh();
+    },
+    [refresh],
+  );
+  return { visitors: data, loading, saveVisitor, cancelVisitor, checkInVisitor };
+}
+
+export function useMeetings() {
+  const { data, loading, refresh } = useList<Meeting>(loadMeetings);
+  const createMeeting = useCallback(
+    async (meeting: Omit<Meeting, 'id'>) => {
+      const result = await dataSource.createMeeting(meeting);
+      refresh();
+      return result;
+    },
+    [refresh],
+  );
+  return { meetings: data, loading, createMeeting };
+}
+
+export function useMeeting(id: string | undefined) {
+  const [data, setData] = useState<Meeting | undefined>(undefined);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+    dataSource.getMeeting(id).then((d) => {
+      setData(d);
+      setLoading(false);
+    });
+  }, [id]);
+  const updateMeeting = useCallback(
+    async (patch: Partial<Omit<Meeting, 'id'>>) => {
+      if (!id) return undefined;
+      const result = await dataSource.updateMeeting(id, patch);
+      setData(result);
+      return result;
+    },
+    [id],
+  );
+  return { meeting: data, loading, updateMeeting };
 }
