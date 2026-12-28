@@ -77,7 +77,8 @@ Unconfirmed content is any object in `src/data/*.ts` with `sample: true`. To pub
 ## Owner portal (demo phase)
 
 - `/portal` is client-only, `noindex`, excluded from the sitemap and disallowed in `robots.txt`.
-- Button-only demo sign-in — no email or password fields. Three roles: owner, board, staff (staff = the management company's Lifestyle Manager / General Manager, who post events and notices).
+- **Locked by `middleware.ts`:** every `/portal` request needs one shared password, stored in the Vercel environment variable `PORTAL_PASSWORD` (10+ characters; changing it needs a redeploy and signs everyone out). If it isn't set, the portal is closed. `/owners` links to it as "Owner sign in". The lock only runs on Vercel, not in `npm run dev` or `npm run preview`. The portal's code and sample data still ship in the public JavaScript and this public repo, so it is **not** enough for real information: that needs individual accounts and a database first.
+- After the password, a button-only role picker. Three roles: owner, board, staff (staff = the management company's Lifestyle Manager / General Manager, who post events and notices).
 - All data is sample data behind the `PortalDataSource` interface (`src/portal/data/dataSource.ts`, implemented by `mockDataSource.ts`, fed from `src/portal/mock/`).
 - **No database until real auth exists.** When that happens, swap the data source for Herb's own Supabase instance with row-level security — not a Bolt-created one.
 - **Fictional names only.** Never put real resident or staff details in the demo.

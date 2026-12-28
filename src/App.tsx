@@ -772,10 +772,10 @@ function OwnersPage() {
             <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
               <ArrowLink href="/contact">Contact us</ArrowLink>
               <a
-                href="/portal/sign-in"
-                className="link-arrow text-lake/50 transition hover:text-lake"
+                href="/portal"
+                className="link-arrow text-lake"
               >
-                <span className="link-underline">Preview the owner portal (demo)</span>
+                <span className="link-underline">Owner sign in</span>
                 <ArrowUpRight size={15} strokeWidth={1.5} />
               </a>
             </div>
@@ -1751,7 +1751,7 @@ function PrivacyPage() {
     <>
       <Seo
         title="Privacy | Lakeside Tower"
-        description="Lakeside Tower's privacy policy — no analytics, no cookies, no advertising trackers."
+        description="Lakeside Tower's privacy policy — no analytics and no advertising trackers."
         path="/privacy"
       />
       <SkipLink />
@@ -1782,7 +1782,7 @@ function PrivacyPage() {
         <div className="container-wide">
           <Reveal className="measure-narrow space-y-8">
             <p className="body-text text-lg leading-8 text-lake/80">
-              This website has no analytics, no cookies and no advertising trackers, and it never asks for your personal information.
+              These public pages have no analytics, no cookies and no advertising trackers, and they never ask for your personal information. Signing in to the owner portal sets one cookie, which keeps you signed in for a week.
             </p>
             <p className="body-text text-lake/70">
               Fonts, the map and the evening weather come from outside services: Google Fonts, OpenStreetMap and Open-Meteo. Like any website you visit, they can see your device&rsquo;s internet address when your browser loads them.
