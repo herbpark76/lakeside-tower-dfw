@@ -23,7 +23,7 @@ function PostCard({ post }: { post: JournalPost; index: number }) {
       <a href={`/journal/${post.slug}`} className="journal-card-link">
         <div className="journal-card-img-wrap">
           <img
-            src={post.heroImage}
+            src={post.cardImage}
             alt={post.heroAlt}
             className="journal-card-img"
             loading="lazy"
@@ -211,7 +211,7 @@ export function JournalPostPage({ slug }: { slug: string }) {
                       className="journal-more-card"
                     >
                       <img
-                        src={other.heroImage}
+                        src={other.cardImage}
                         alt={other.heroAlt}
                         className="journal-more-img"
                         loading="lazy"

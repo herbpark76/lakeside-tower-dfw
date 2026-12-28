@@ -417,11 +417,11 @@ function TrailSection() {
             <em className="font-medium">straight from the lobby.</em>
           </h2>
           <p className="body-text mt-8 text-cream/75 max-w-lg">
-            You can walk out of the building and onto the Northshore Trail. No car, no trailhead parking, no loading a bike onto a rack &mdash; the trail simply begins where the building ends.
+            You can walk out of the building and onto the Northshore Trail. No car, no trailhead parking, no loading a bike onto a rack &mdash; the trailhead is four minutes from the front door.
           </p>
           <div className="photo-caption mt-8">
             <span className="photo-caption-rule" />
-            <span className="photo-caption-text text-cream/60">Where the Northshore Trail begins, a morning in October.</span>
+            <span className="photo-caption-text photo-caption-text-dark">Where the Northshore Trail begins, a morning in October.</span>
           </div>
         </div>
       </div>
@@ -573,7 +573,7 @@ function StoriesSection() {
 
 /* ── 5b. FROM THE JOURNAL ── two newest posts, card images, above For our community ── */
 function JournalStrip() {
-  const posts = journalPosts.slice(0, 2);
+  const posts = journalPosts.filter((post) => post.showOnHome).slice(0, 2);
   const postSlugs = posts.map((post) => heroPathToSlug(post.cardImage || post.heroImage));
   return (
     <section className="bg-sand section-pad">
@@ -878,7 +878,7 @@ function LocationPage() {
               <em className="font-medium">straight from the lobby.</em>
             </h2>
             <p className="body-text mt-8 text-cream/75 max-w-lg">
-              You can walk out of the building and onto the Northshore Trail. No car, no trailhead parking, no loading a bike onto a rack &mdash; the trail simply begins where the building ends.
+              You can walk out of the building and onto the Northshore Trail. No car, no trailhead parking, no loading a bike onto a rack &mdash; the trailhead is four minutes from the front door.
             </p>
             <p className="body-text mt-6 text-cream/60 max-w-lg">
               It runs roughly twenty-two miles along the north shore of Lake Grapevine, from Rockledge Park in the east to Twin Coves Park in the west. Single-track, and single-purpose: hiking, running and mountain biking, no horses. It closes to bikes when the ground is wet, though walking stays open. Dogs are welcome on a leash.
@@ -1293,7 +1293,7 @@ function LifeAtLakesidePage() {
                 <em className="font-medium">without a plan.</em>
               </h2>
               <p className="body-text mt-8 text-lake/70 max-w-md">
-                Coffee first, on the balcony, while the lake decides what color it&rsquo;s going to be. Then the trail &mdash; an hour under the trees, or three if the morning holds. Lunch on a patio downstairs. The afternoon goes wherever it wants. By evening the light comes back through the west windows and the day closes itself.
+                Coffee first, on the balcony, while the lake decides what color it&rsquo;s going to be. Then the trail &mdash; an hour under the trees, or three if the morning holds. Lunch on a patio in the Village. The afternoon goes wherever it wants. By evening the light comes back through the west windows and the day closes itself.
               </p>
               <p className="serif text-2xl leading-snug text-lake/85 mt-8 max-w-md">
                 The luxury isn&rsquo;t any single part of that. It&rsquo;s that none of it required arranging.
@@ -1409,7 +1409,7 @@ function LifeAtLakesidePage() {
             </p>
             <div className="photo-caption mt-8">
               <span className="photo-caption-rule" />
-              <span className="photo-caption-text text-cream/60">Lake Grapevine, just after sunset.</span>
+              <span className="photo-caption-text photo-caption-text-dark">Lake Grapevine, just after sunset.</span>
             </div>
           </div>
         </div>
@@ -1442,7 +1442,7 @@ function LifeAtLakesidePage() {
               href="/owners"
               className="inline-flex items-center gap-3 border-b border-lake/30 pb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-lake transition hover:border-brass hover:text-brass-on-light"
             >
-              Owners see the full calendar and RSVP in the owner portal <ArrowRight size={15} />
+              A full calendar and RSVPs are coming to the owner portal <ArrowRight size={15} />
             </a>
           </Reveal>
         </div>
@@ -1751,7 +1751,7 @@ function PrivacyPage() {
     <>
       <Seo
         title="Privacy | Lakeside Tower"
-        description="Lakeside Tower's privacy policy — this site currently collects nothing. No analytics, no cookies, no tracking."
+        description="Lakeside Tower's privacy policy — no analytics, no cookies, no advertising trackers."
         path="/privacy"
       />
       <SkipLink />
@@ -1782,7 +1782,10 @@ function PrivacyPage() {
         <div className="container-wide">
           <Reveal className="measure-narrow space-y-8">
             <p className="body-text text-lg leading-8 text-lake/80">
-              This website currently collects nothing. There is no analytics, no cookies, no tracking of any kind.
+              This website has no analytics, no cookies and no advertising trackers, and it never asks for your personal information.
+            </p>
+            <p className="body-text text-lake/70">
+              Fonts, the map and the evening weather come from outside services: Google Fonts, OpenStreetMap and Open-Meteo. Like any website you visit, they can see your device&rsquo;s internet address when your browser loads them.
             </p>
             <p className="body-text text-lake/70">
               When the owner portal launches, it will have its own privacy policy, written to reflect what it collects and how that information is used.

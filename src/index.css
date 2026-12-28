@@ -307,6 +307,12 @@ p { text-wrap: pretty; }
   line-height: 1.4;
 }
 
+/* On dark photos */
+.photo-caption-text-dark {
+  color: var(--cream);
+  opacity: 0.8;
+}
+
 /* Skip link */
 .skip-link {
   position: absolute;

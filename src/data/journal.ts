@@ -7,6 +7,7 @@ export interface JournalPost {
   excerpt: string;
   heroImage: string;
   cardImage: string;
+  showOnHome: boolean;
   heroAlt: string;
   author: string;
   bodyHtml: string;
@@ -19,6 +20,7 @@ interface RawFrontMatter {
   excerpt?: string;
   heroImage?: string;
   cardImage?: string;
+  showOnHome?: string;
   heroAlt?: string;
   author?: string;
 }
@@ -61,6 +63,7 @@ function loadPosts(): JournalPost[] {
       excerpt: data.excerpt ?? '',
       heroImage: data.heroImage ?? '',
       cardImage: data.cardImage ?? data.heroImage ?? '',
+      showOnHome: data.showOnHome !== 'false',
       heroAlt: data.heroAlt ?? '',
       author: data.author ?? '',
       bodyHtml: marked.parse(content, { async: false }) as string,
