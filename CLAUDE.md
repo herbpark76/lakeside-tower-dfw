@@ -2,7 +2,7 @@
 
 Website for Lakeside Tower, a 16-story, 55-residence condo high-rise at 2800 Lakeside Parkway, Flower Mound, TX (DFW), overlooking Lake Grapevine. Built and maintained by a volunteer resident (Herb) for the HOA board. The site was started in Bolt.new; Bolt is disconnected and Claude Code is now the only thing changing this code.
 
-**This repository is public.** Never commit real resident, board or staff names, contact details, or anything from building emails. Refer to people by role ("the board contact", "the Lifestyle Manager").
+**This repository is public.** Never commit real resident, board or staff names, contact details, or anything from building emails. Refer to people by role ("the board contact", "the Lifestyle Manager"). The one exception is a shared, public-facing contact approved for the Contact page (currently the front desk line and concierge mailbox) — never an individual's name, direct line or address.
 
 ## How to work here
 
@@ -19,7 +19,7 @@ Website for Lakeside Tower, a 16-story, 55-residence condo high-rise at 2800 Lak
 | Repo | `herbpark76/lakeside-tower-dfw`, branch `main` |
 | Hosting | Vercel, auto-deploys from `main`; every other branch gets a preview URL |
 | Live URL | https://lakeside-tower-dfw.vercel.app |
-| Custom domain | www.lakesidetower.com — not attached yet; canonical/OG URLs, `robots.txt` and the sitemap already point to it |
+| Custom domain | www.lakesidetowerdfw.com — not attached yet; canonical/OG URLs, `robots.txt` and the sitemap already point to it |
 | Stack | React 18 + Vite + TypeScript + Tailwind, prerendered to static pages with `vite-react-ssg`. No database. |
 
 ## Commands
@@ -33,7 +33,7 @@ npm run typecheck       # TypeScript check — should report 0 errors
 npm run lint            # ESLint — should report 0 errors (5 harmless "fast refresh" warnings are expected)
 ```
 
-Last verified build (2026-12-08): passes, **14 pages** (13 site pages + the 404 page), no errors. `typecheck` and `lint` are both clean; neither runs as part of the build, so run them yourself before calling work done.
+Last verified build (2026-12-28): passes, **14 pages** (13 site pages + the 404 page), no errors. `typecheck` and `lint` are both clean; neither runs as part of the build, so run them yourself before calling work done.
 
 The build rewrites `public/sitemap.xml`, which is a committed file. If you add a page or Journal post, commit the regenerated sitemap with it.
 
@@ -55,21 +55,22 @@ Each flag lives in a different file:
 
 | Flag | File | Now | Meaning |
 |---|---|---|---|
-| `SHOW_SAMPLE_MARKERS` | `src/data/draft.ts` | `true` | Shows "Sample — board to confirm" pills and dashed outlines. Flip to `false` at launch. Also gates FAQPage JSON-LD (emitted only when off). |
-| `SHOW_LISTINGS` | `src/data/listings.ts` | `true` | Shows the "Your view is waiting." listings section on Residences. |
-| `SHOW_BOARD_NAMES` | `src/data/about.ts` | `true` | Shows board member names on About. |
+| `SHOW_UNCONFIRMED` | `src/data/draft.ts` | `false` | `false` hides every `sample: true` item from visitors. `true` shows them with "Sample — board to confirm" markers for review. `SHOW_SAMPLE_MARKERS` follows it, and FAQPage JSON-LD is emitted only while it is off. |
+| `SHOW_LISTINGS` | `src/data/listings.ts` | `false` | Off: the "Your view is waiting." section says listings are coming soon. |
+| `SHOW_FLOOR_PLANS` | `src/data/floorPlans.ts` | `false` | Off: no floor plans section on Residences. |
+| `SHOW_BOARD_NAMES` | `src/data/about.ts` | `false` | Off: board roles only. Decision: no individuals' names on the public site. |
 
-Sample content is any object in `src/data/*.ts` with `sample: true`. `npm run sample-report` currently reports **33 items across 4 pages** (About 12, Contact 4, FAQ 11, Residences 6).
+Unconfirmed content is any object in `src/data/*.ts` with `sample: true`. To publish one, correct it and delete its `sample` line. `npm run sample-report` lists what is left.
 
 ## What's built (public site)
 
 - **Home** — "Tonight at the lake" strip (suncalc + Open-Meteo, 5 time-of-day states, client-only render to avoid hydration errors; coordinates 32.98822, -97.06793), "Life here" 01–03 links, "From the Journal" strip.
 - **Location** — walkability map: Leaflet + OpenStreetMap tiles with a CSS muted filter. **Do not switch to CARTO tiles — they need an API key.** Data in `src/data/lakesideMap.ts`. Walking times are measured from the Tower door: 12–16 min to Lakeside Village, 4 min to the trailhead.
-- **Residences** — gallery from `src/data/gallery.ts` (11 photos in The Tower / The Trail / The View / The Village; "Residences" and "Amenities" categories stay hidden until photos exist), heading "Seen from the water's edge.", lightbox walks the full filtered set. 4 sample floor plans (placeholder SVGs) and 2 sample listings on the dark section.
+- **Residences** — gallery from `src/data/gallery.ts` (11 photos in The Tower / The Trail / The View / The Village; "Residences" and "Amenities" categories stay hidden until photos exist), heading "Seen from the water's edge.", lightbox walks the full filtered set. Floor plans and listings are switched off for round 1 (see Flags); the dark section says "Coming soon".
 - **Journal** — Markdown posts in `content/journal`. Front matter: `title`, `slug`, `date`, `excerpt`, `heroImage`, `cardImage`, `heroAlt`, `author`. Each post prerenders to `/journal/<slug>` with SEO tags and Article JSON-LD and is added to the sitemap automatically. Three posts: "Twenty-two miles from the lobby", "Dinner, on foot", "October in the Village". Byline: "By Lakeside Tower Community".
-- **Contact** — 4 cards (board, management, front desk, buying) in a full-width 2-column grid; `?topic=<id>` scrolls to and highlights a card.
-- **FAQ** — 11 sample Q&As, accordion, category chips.
-- **About** — facts strip (16 floors / 55 residences are real; 2020 and 5 are sample), timeline "How we got here.", "Owners at the helm.", board roles "Elected by owners, for owners."
+- **Contact** — 2 cards (front desk, management office) in a full-width 2-column grid; no board or buying card by decision; `?topic=<id>` scrolls to and highlights a card.
+- **FAQ** — 5 confirmed Q&As showing, 9 unconfirmed ones hidden; accordion, category chips. Do not add dues or transfer fees (decision, 2026-12-28).
+- **About** — facts strip (16 floors / 55 residences), "Owners at the helm.". Hidden until confirmed: year completed, board size, timeline "How we got here.", board roles "Elected by owners, for owners."
 - **Owners** (`/owners`) — public "portal is coming" page. Prerendered but not listed in the sitemap.
 - **Privacy**, and a branded **404 page** ("This page has drifted off.") served for any unknown URL.
 
@@ -107,17 +108,18 @@ Sample content is any object in `src/data/*.ts` with `sample: true`. `npm run sa
   - Services hub: Renovation Requests card is live. Home quick links add Renovation Requests and Polls (and Staff Dashboard for staff).
   - Sample events (`mock/events.ts`, `mock/rsvps.ts`) are still written as an October 2026 calendar, but `fromSampleMonth()` in `utils/dateUtils.ts` moves them by whole weeks so October 1 lands 7–13 days ago: there are always recent and upcoming events. Event names and descriptions are seasonless (renamed 2026-12-08), and the Block Party's VIP link is an `example.com` placeholder.
   - **Time zone fix:** `toChicagoISO` used to give the wrong offset on any device not set to UTC (meetings showed six hours early on Central-time devices). It now treats the entered date and time as Central clock time and is identical on every device, CST and CDT included. `parseInstant()` in `lib/dates.ts` reads stored dates the same way everywhere (date only → that day in Chicago; no offset → Central time). Sample dates in `utils/dateUtils.ts` use Chicago's "today" and carry the Chicago offset. Also fixed: editing an existing event left its date boxes blank (dates came out month-first); the editor now fills them as YYYY-MM-DD.
-- **Next:** Herb's review of phase 2, then: demo to the Lifestyle Manager, real document files, and the board decision on portal vs. existing email tool.
-- **Background:** building communications currently go out through the management company's mass-email tool; events use Evite plus a monthly "Save the Dates" flyer; billing notices stay with the management company. Open board decision: portal as the primary channel, or alongside the existing email tool.
+- **Next:** Herb's review of phase 2, then: demo to the Lifestyle Manager, real document files.
+- **Background:** building communications currently go out through the management company's mass-email tool; events use Evite plus a monthly "Save the Dates" flyer; billing notices stay with the management company. Decided 2026-12-28: the portal runs alongside the existing email tool.
 
 ## Open before launch
 
 - **Privacy page** has no effective date and no contact.
-- **Sample content.** Waiting on the board's review worksheet → swap in real info → `npm run sample-report` until it prints 0 → set `SHOW_SAMPLE_MARKERS` to `false`.
-- **Domain.** Waiting on registrar details from the board contact → add in Vercel → Settings → Domains.
-- **Journal review.** Board to review the Journal posts (three now, not two).
+- **Unconfirmed content.** Building history, board makeup and FAQ rules are hidden until the board confirms them.
+- **Management office.** Needs a general phone or email for its Contact card.
+- **Domain.** lakesidetowerdfw.com is registered at GoDaddy. After launch approval: add it in Vercel → Settings → Domains, then set the DNS records.
+- **Journal.** The three posts are approved to start; the board contact will expand them.
 - **Photos.** Need interior and amenity photos (owner permission for any unit photos).
-- **Minor:** extra empty space under some heroes (e.g. FAQ); small low-contrast "Listed with" line on the dark listings section.
+- **Minor:** extra empty space under some heroes (e.g. FAQ).
 
 ## Conventions worth keeping
 

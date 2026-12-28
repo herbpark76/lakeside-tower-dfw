@@ -6,7 +6,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
 const contentDir = join(root, 'content', 'journal');
 const sitemapPath = join(root, 'public', 'sitemap.xml');
-const SITE_URL = 'https://www.lakesidetower.com';
+const SITE_URL = 'https://www.lakesidetowerdfw.com';
 
 function parseSlug(raw) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);

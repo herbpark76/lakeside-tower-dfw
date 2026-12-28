@@ -1,7 +1,7 @@
 export interface FaqItem {
   question: string;
   answer: string;
-  sample: true; // BOARD: replace
+  sample?: true; // unconfirmed: hidden until the board confirms
 }
 
 export interface FaqCategory {
@@ -12,6 +12,43 @@ export interface FaqCategory {
 
 export const faqCategories: FaqCategory[] = [
   {
+    id: 'the-building',
+    label: 'The building',
+    items: [
+      {
+        question: 'Where is Lakeside Tower?',
+        answer:
+          'At 2800 Lakeside Parkway in Flower Mound, Texas 75022, on the north shore of Lake Grapevine.',
+      },
+      {
+        question: 'How big is the building?',
+        answer:
+          'Sixteen floors and fifty-five residences. Homes have two to four bedrooms and run from roughly 1,300 square feet to nearly 6,000.',
+      },
+      {
+        question: 'What amenities does the building have?',
+        answer:
+          'A resort-style pool with a hot tub and cabanas, a fire pit and grills, a fitness center, a yoga and Pilates studio, a golf simulator and putting green, a club room, a wine room, a screening room, a billiards lounge, a coffee bar, an on-site spa, guest suites, and a dog park and wash station.',
+      },
+    ],
+  },
+  {
+    id: 'the-neighborhood',
+    label: 'The neighborhood',
+    items: [
+      {
+        question: 'Can I walk to restaurants?',
+        answer:
+          'Yes. The restaurants of Lakeside Village are a 12 to 16 minute walk from the front door. The Location page has a map with walking times.',
+      },
+      {
+        question: 'How close is the Northshore Trail?',
+        answer:
+          'The trailhead is about a four-minute walk away. From there the trail runs roughly twenty-two miles along the north shore of Lake Grapevine.',
+      },
+    ],
+  },
+  {
     id: 'buying-ownership',
     label: 'Buying & ownership',
     items: [
@@ -19,18 +56,6 @@ export const faqCategories: FaqCategory[] = [
         question: 'How do I buy a residence?',
         answer:
           'Residences are sold through resale, via licensed real estate agents. The association doesn\u2019t list or sell units, but the board can point you to current listings.',
-        sample: true, // BOARD: replace
-      },
-      {
-        question: 'What do the monthly association dues cover?',
-        answer:
-          "Dues depend on the residence's size. They cover the 24-hour front desk, building insurance, amenities, common-area utilities, maintenance and reserves.",
-        sample: true, // BOARD: replace
-      },
-      {
-        question: 'Is there a transfer fee or resale certificate?',
-        answer:
-          'Yes. The management office prepares the resale certificate, and a one-time transfer fee is due at closing.',
         sample: true, // BOARD: replace
       },
     ],

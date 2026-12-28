@@ -1,4 +1,4 @@
-export const SHOW_LISTINGS = true;
+export const SHOW_LISTINGS = false;
 
 export interface Listing {
   id: string;

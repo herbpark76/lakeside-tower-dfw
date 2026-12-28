@@ -44,13 +44,28 @@ import { RenovationsPage } from '@/portal/pages/RenovationsPage';
 import { StaffDashboardPage } from '@/portal/pages/StaffDashboardPage';
 import { useReveal, useRevealStagger } from '@/hooks/useReveal';
 import { contacts } from '@/data/contacts';
-import { floorPlans, type FloorPlan } from '@/data/floorPlans';
+import { floorPlans, SHOW_FLOOR_PLANS, type FloorPlan } from '@/data/floorPlans';
 import { listings, SHOW_LISTINGS } from '@/data/listings';
-import { faqCategories } from '@/data/faq';
-import { facts, timeline, governanceText, boardMembers, SHOW_BOARD_NAMES } from '@/data/about';
-import { SHOW_SAMPLE_MARKERS } from '@/data/draft';
+import { faqCategories as allFaqCategories } from '@/data/faq';
+import {
+  facts as allFacts,
+  timeline as allTimeline,
+  governanceText,
+  governanceTextUnconfirmed,
+  boardMembers as allBoardMembers,
+  SHOW_BOARD_NAMES,
+} from '@/data/about';
+import { SHOW_SAMPLE_MARKERS, SHOW_UNCONFIRMED, confirmedOnly } from '@/data/draft';
 import { SampleNote } from '@/components/SampleNote';
 import { SampleBlock } from '@/components/SampleBlock';
+
+/* ── Unconfirmed content stays hidden until the board confirms it (src/data/draft.ts) ── */
+const facts = confirmedOnly(allFacts);
+const timeline = confirmedOnly(allTimeline);
+const boardMembers = confirmedOnly(allBoardMembers);
+const faqCategories = allFaqCategories
+  .map((cat) => ({ ...cat, items: confirmedOnly(cat.items) }))
+  .filter((cat) => cat.items.length > 0);
 
 /* ── Skip to content link ── */
 export function SkipLink() {
@@ -66,8 +81,8 @@ const homeJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'ApartmentComplex',
   name: 'Lakeside Tower',
-  url: 'https://www.lakesidetower.com',
-  image: 'https://www.lakesidetower.com/assets/images/og-card-1200x630.jpg',
+  url: 'https://www.lakesidetowerdfw.com',
+  image: 'https://www.lakesidetowerdfw.com/assets/images/og-card-1200x630.jpg',
   numberOfAccommodationUnits: 55,
   address: {
     '@type': 'PostalAddress',
@@ -755,7 +770,7 @@ function OwnersPage() {
               Owners will receive access details from the board when the portal opens.
             </p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-              <ArrowLink href="/contact">Contact the board</ArrowLink>
+              <ArrowLink href="/contact">Contact us</ArrowLink>
               <a
                 href="/portal/sign-in"
                 className="link-arrow text-lake/50 transition hover:text-lake"
@@ -1002,7 +1017,7 @@ function FloorPlanCard({ plan }: { plan: FloorPlan }) {
       </ul>
 
       <a
-        href="/contact?topic=buying"
+        href="/contact"
         className="link-arrow mt-6 text-lake"
       >
         <span className="link-underline">Ask about this plan</span>
@@ -1105,6 +1120,7 @@ function ResidencesPage() {
       </section>
 
       {/* FLOOR PLANS */}
+      {SHOW_FLOOR_PLANS && (
       <section className="bg-sand section-pad">
         <div className="container-wide">
           <Reveal>
@@ -1124,6 +1140,7 @@ function ResidencesPage() {
           </p>
         </div>
       </section>
+      )}
 
       <PhotoGallery />
 
@@ -1154,11 +1171,11 @@ function ResidencesPage() {
         </div>
       </section>
 
-      {/* INTERESTED IN A RESIDENCE? */}
+      {/* LISTINGS — "coming soon" while SHOW_LISTINGS is off */}
       <section className="bg-lake-deep section-pad text-cream">
         <div className="container-wide">
           <Reveal>
-            <p className="eyebrow mb-6 text-brass-on-dark">Residences available</p>
+            <p className="eyebrow mb-6 text-brass-on-dark">{SHOW_LISTINGS ? 'Residences available' : 'Coming soon'}</p>
             <h2 className="display-4 serif text-cream">
               Your view is<br />
               <em className="font-medium">waiting.</em>
@@ -1200,22 +1217,13 @@ function ResidencesPage() {
             </div>
           ) : (
             <Reveal className="mt-12">
-              <p className="body-text text-cream/60 max-w-md">
-                No residences are listed right now.{' '}
-                <a href="/contact?topic=buying" className="link-underline text-brass-on-dark">
-                  Ask to be told when one is.
-                </a>
+              <p className="body-text text-cream/70 max-w-md">
+                We&rsquo;re adding a place to see residences for sale at Lakeside Tower. Check back soon.
               </p>
             </Reveal>
           )}
 
           <div className="mt-12 flex flex-col gap-4 sm:flex-row">
-            <a
-              href="/contact?topic=buying"
-              className="inline-flex items-center gap-3 bg-brass px-6 py-4 text-[13px] font-bold uppercase tracking-[0.14em] text-lake-deep transition hover:brightness-110"
-            >
-              Ask about buying <ArrowRight size={15} />
-            </a>
             <a
               href="/faq"
               className="inline-flex items-center gap-3 border border-cream/25 px-6 py-4 text-[13px] font-semibold uppercase tracking-[0.14em] text-cream/80 transition hover:border-brass-light hover:text-cream"
@@ -1482,7 +1490,7 @@ function AboutPage() {
       {/* FACTS STRIP */}
       <section className="bg-cream section-pad">
         <div className="container-wide">
-          <Reveal className="grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-6">
+          <Reveal className={`grid grid-cols-2 gap-8 md:gap-6 ${facts.length > 2 ? 'md:grid-cols-4' : 'max-w-[760px]'}`}>
             {facts.map((fact) => (
               <div key={fact.label} className="min-w-0 text-center md:text-left">
                 <p className="serif text-5xl text-lake sm:text-6xl">{fact.value}</p>
@@ -1498,7 +1506,8 @@ function AboutPage() {
         </div>
       </section>
 
-      {/* THE STORY SO FAR */}
+      {/* THE STORY SO FAR — appears once the board confirms dates */}
+      {timeline.length > 0 && (
       <section className="bg-sand section-pad">
         <div className="container-wide">
           <Reveal>
@@ -1527,9 +1536,10 @@ function AboutPage() {
           </Reveal>
         </div>
       </section>
+      )}
 
       {/* HOW THE BUILDING IS RUN */}
-      <section className="bg-cream section-pad">
+      <section className={`section-pad ${timeline.length > 0 ? 'bg-cream' : 'bg-sand'}`}>
         <div className="container-wide">
           <Reveal>
             <Eyebrow>How the building is run</Eyebrow>
@@ -1538,13 +1548,16 @@ function AboutPage() {
               <em className="font-medium">the helm.</em>
             </h2>
             <SampleBlock className="mt-8 max-w-[760px]">
-              <p className="body-text text-[15px] leading-relaxed text-lake/70">{governanceText}</p>
+              <p className="body-text mt-8 max-w-[760px] text-[15px] leading-relaxed text-lake/70">
+                {SHOW_UNCONFIRMED ? governanceTextUnconfirmed : governanceText}
+              </p>
             </SampleBlock>
           </Reveal>
         </div>
       </section>
 
-      {/* THE BOARD */}
+      {/* THE BOARD — roles only; appears once the board confirms its makeup */}
+      {boardMembers.length > 0 && (
       <section className="bg-sand section-pad">
         <div className="container-wide">
           <Reveal>
@@ -1558,27 +1571,26 @@ function AboutPage() {
             {boardMembers.map((member) => (
               <div key={member.role} className="min-w-0 rounded-sm border border-lake/10 bg-card p-5">
                 <h3 className="serif text-[20px] leading-snug text-lake">{member.role}</h3>
-                {SHOW_BOARD_NAMES ? (
-                  <>
-                    <p className="mt-3 text-[14px] text-lake/60">{member.name}</p>
-                    <div className="mt-3 max-w-full">
-                      <SampleNote />
-                    </div>
-                  </>
-                ) : null}
+                {SHOW_BOARD_NAMES && (
+                  <p className="mt-3 text-[14px] text-lake/60">{member.name}</p>
+                )}
+                <div className="mt-3 max-w-full">
+                  <SampleNote />
+                </div>
               </div>
             ))}
           </Reveal>
           <Reveal className="mt-10">
             <a
-              href="/contact?topic=board"
+              href="/contact"
               className="inline-flex items-center gap-3 border-b border-lake/30 pb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-lake transition hover:border-brass hover:text-brass-on-light"
             >
-              Contact the board <ArrowRight size={15} />
+              Contact us <ArrowRight size={15} />
             </a>
           </Reveal>
         </div>
       </section>
+      )}
 
       {/* THIS SITE */}
       <section className="bg-cream section-pad">
@@ -1623,9 +1635,6 @@ function ContactCard({ entry, highlighted }: { entry: typeof contacts[number]; h
       }`}
     >
       <h3 className="serif text-[22px] leading-snug text-lake">{entry.name}</h3>
-      <div className="mt-2 max-w-full">
-        <SampleNote />
-      </div>
       <p className="body-text mt-4 text-[14px] text-lake/70">{entry.for}</p>
 
       <div className="mt-4 space-y-1.5">
@@ -1641,7 +1650,7 @@ function ContactCard({ entry, highlighted }: { entry: typeof contacts[number]; h
         {entry.email && (
           <a
             href={`mailto:${entry.email}`}
-            className="block text-[16px] leading-relaxed text-lake no-underline hover:text-brass-on-light"
+            className="block text-[14px] sm:text-[16px] leading-relaxed text-lake no-underline hover:text-brass-on-light"
             style={{ overflowWrap: 'anywhere' }}
           >
             {entry.email}
@@ -1819,9 +1828,11 @@ function FaqAccordionItem({ item, index, categoryId }: { item: typeof faqCategor
       {open && (
         <div id={answerId} className="min-w-0 pb-5">
           <p className="body-text text-[15px] leading-relaxed text-lake/70">{item.answer}</p>
-          <div className="mt-3 max-w-full">
-            <SampleNote />
-          </div>
+          {item.sample && (
+            <div className="mt-3 max-w-full">
+              <SampleNote />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -1847,7 +1858,7 @@ function FaqPage() {
     <>
       <Seo
         title="FAQ | Lakeside Tower"
-        description="Answers to common questions about owning and living at Lakeside Tower \u2014 pets, parking, guests, leasing, moving in and more."
+        description="Answers to common questions about owning and living at Lakeside Tower, from the building and its amenities to the neighborhood around it."
         path="/faq"
         jsonLd={faqJsonLd}
       />

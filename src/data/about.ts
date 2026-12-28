@@ -1,4 +1,4 @@
-export const SHOW_BOARD_NAMES = true;
+export const SHOW_BOARD_NAMES = false;
 
 export interface Fact {
   value: string;
@@ -27,7 +27,12 @@ export const timeline: TimelineEntry[] = [
   { year: '2026', text: 'Lakeside Tower\u2019s community website launches.', sample: true },
 ];
 
+// Confirmed: owner-governed association, managed by FirstService Residential.
 export const governanceText =
+  'Lakeside Tower is governed by its owners through the homeowners association. Day-to-day operations are handled by FirstService Residential.';
+
+// BOARD: confirm the number of directors, front desk hours and annual meeting date before using.
+export const governanceTextUnconfirmed =
   'Lakeside Tower is governed by its owners through the homeowners association. An elected board of five owners sets policy and the budget. Day-to-day operations are handled by FirstService Residential, with a front desk staffed around the clock. Owners meet at least once a year, at the annual meeting each spring.';
 
 export interface BoardMember {

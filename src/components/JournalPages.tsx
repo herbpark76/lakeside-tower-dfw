@@ -10,7 +10,7 @@ import {
 } from '@/data/journal';
 import { Seo } from '@/components/Seo';
 
-const SITE_URL = 'https://www.lakesidetower.com';
+const SITE_URL = 'https://www.lakesidetowerdfw.com';
 
 function Reveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   const ref = useReveal<HTMLDivElement>();

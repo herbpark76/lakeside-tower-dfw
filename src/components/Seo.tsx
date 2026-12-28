@@ -1,7 +1,7 @@
 import { Head } from 'vite-react-ssg';
 import type { ReactNode } from 'react';
 
-const SITE_URL = 'https://www.lakesidetower.com';
+const SITE_URL = 'https://www.lakesidetowerdfw.com';
 const SITE_NAME = 'Lakeside Tower';
 const OG_IMAGE = `${SITE_URL}/assets/images/og-card-1200x630.jpg`;
 const OG_IMAGE_ALT = 'Lakeside Tower on the north shore of Lake Grapevine at sunset';

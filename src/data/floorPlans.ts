@@ -1,3 +1,5 @@
+export const SHOW_FLOOR_PLANS = false; // held back from round 1
+
 export interface FloorPlan {
   id: string;
   name: string;
