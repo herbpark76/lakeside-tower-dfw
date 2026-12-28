@@ -20,6 +20,7 @@ import { journalPosts, formatDate } from '@/data/journal';
 import { AuthProvider } from '@/portal/auth/AuthContext';
 import { RequireAuth } from '@/portal/auth/RequireAuth';
 import { SignInPage } from '@/portal/pages/SignInPage';
+import { SetPasswordPage } from '@/portal/pages/SetPasswordPage';
 import { PortalHomePage } from '@/portal/pages/PortalHomePage';
 import { AnnouncementsPage } from '@/portal/pages/AnnouncementsPage';
 import { AnnouncementDetailPage } from '@/portal/pages/AnnouncementDetailPage';
@@ -1782,7 +1783,7 @@ function PrivacyPage() {
         <div className="container-wide">
           <Reveal className="measure-narrow space-y-8">
             <p className="body-text text-lg leading-8 text-lake/80">
-              These public pages have no analytics, no cookies and no advertising trackers, and they never ask for your personal information. Signing in to the owner portal sets one cookie, which keeps you signed in for a week.
+              These public pages have no analytics, no cookies and no advertising trackers, and they never ask for your personal information. The owner portal is for invited people only. It keeps the name, email address and unit the board has on file for you, and signing in keeps you signed in on that device until you sign out.
             </p>
             <p className="body-text text-lake/70">
               Fonts, the map and the evening weather come from outside services: Google Fonts, OpenStreetMap and Open-Meteo. Like any website you visit, they can see your device&rsquo;s internet address when your browser loads them.
@@ -1997,6 +1998,7 @@ export const routes = [
     children: [
       { index: true, element: <RequireAuth><PortalHomePage /></RequireAuth> },
       { path: 'sign-in', element: <SignInPage /> },
+      { path: 'set-password', element: <SetPasswordPage /> },
       { path: 'announcements', element: <RequireAuth><AnnouncementsPage /></RequireAuth> },
       { path: 'announcements/new', element: <RequireAuth><AnnouncementEditorPage /></RequireAuth> },
       { path: 'announcements/polls', element: <RequireAuth><PollsPage /></RequireAuth> },

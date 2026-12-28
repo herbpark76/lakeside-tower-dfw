@@ -17,8 +17,8 @@ function DemoBanner() {
   return (
     <div className="fixed inset-x-0 top-0 z-50 bg-lake-deep px-4 py-2 text-center">
       <p className="eyebrow text-brass-on-dark">
-        Demo portal — sample data only.
-        <span className="hidden sm:inline"> Nothing here is real or saved to a server.</span>
+        Portal preview — sample data only.
+        <span className="hidden sm:inline"> What you enter stays on this device.</span>
       </p>
     </div>
   );

@@ -1,67 +1,94 @@
-import { useNavigate } from 'react-router-dom';
-import { Head } from 'vite-react-ssg';
+import { useState, type FormEvent } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { ArrowRight } from 'lucide-react';
+import { AuthError, AuthShell, authButtonClass, authInputClass, authLinkClass } from '../components/AuthShell';
+
+type View = 'sign-in' | 'link' | 'sent';
 
 export function SignInPage() {
-  const { signIn } = useAuth();
-  const navigate = useNavigate();
+  const { user, loading, notice, signIn, sendPasswordLink } = useAuth();
+  const [view, setView] = useState<View>('sign-in');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const handleSignIn = (role: 'owner' | 'board' | 'staff') => {
-    signIn(role);
-    navigate('/portal');
+  if (user) return <Navigate to="/portal" replace />;
+
+  const show = (next: View) => {
+    setError(null);
+    setPassword('');
+    setView(next);
   };
 
-  return (
-    <>
-      <Head>
-        <title>Owner Portal | Lakeside Tower</title>
-        <meta name="description" content="Demo owner portal for Lakeside Tower." />
-        <meta name="robots" content="noindex, nofollow" />
-      </Head>
-      <div className="flex min-h-screen flex-col items-center justify-center bg-lake-deep px-6 text-center">
-        <a href="/" className="mb-12 block w-44 brightness-0 invert" aria-label="Lakeside Tower home">
-          <img
-            src="/assets/images/logo-400.png"
-            alt="The Lakeside Tower"
-            className="h-auto w-full"
-            width={200}
-            height={50}
-            loading="eager"
-          />
-        </a>
-        <p className="eyebrow mb-6 text-brass-on-dark">Owner Portal</p>
-        <h1 className="display-4 serif text-cream">
-          Welcome to the<br />
-          <em className="font-medium">demo portal.</em>
-        </h1>
-        <p className="body-text mt-8 max-w-md text-cream/60">
-          This is a demo with sample data only. Nothing here is real or saved to a server. Choose a role to continue.
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const problem = view === 'link' ? await sendPasswordLink(email) : await signIn(email, password);
+    setBusy(false);
+    if (problem) setError(problem);
+    else if (view === 'link') setView('sent');
+  };
+
+  if (view === 'sent') {
+    return (
+      <AuthShell title="Check your email">
+        <p className="body-text mt-5 text-cream/80 [overflow-wrap:anywhere]">
+          If {email.trim()} is on the owner list, a link to choose your password is on its way. It can take a few minutes, and it may land in your spam folder.
         </p>
-        <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:justify-center">
-          <button
-            onClick={() => handleSignIn('owner')}
-            className="inline-flex items-center gap-3 bg-brass px-7 py-4 text-[13px] font-bold uppercase tracking-[0.14em] text-lake-deep transition hover:brightness-110"
-          >
-            Continue as demo owner
-            <ArrowRight size={15} />
-          </button>
-          <button
-            onClick={() => handleSignIn('board')}
-            className="inline-flex items-center gap-3 border border-cream/30 px-7 py-4 text-[13px] font-bold uppercase tracking-[0.14em] text-cream transition hover:border-brass hover:text-brass-on-dark"
-          >
-            Continue as demo board member
-            <ArrowRight size={15} />
-          </button>
-          <button
-            onClick={() => handleSignIn('staff')}
-            className="inline-flex items-center gap-3 border border-cream/30 px-7 py-4 text-[13px] font-bold uppercase tracking-[0.14em] text-cream transition hover:border-brass hover:text-brass-on-dark"
-          >
-            Continue as demo staff (Lifestyle Manager)
-            <ArrowRight size={15} />
-          </button>
-        </div>
-      </div>
-    </>
+        <button type="button" onClick={() => show('sign-in')} className={`${authLinkClass} mt-8`}>
+          Back to sign in
+        </button>
+      </AuthShell>
+    );
+  }
+
+  const wantsLink = view === 'link';
+  const message = error ?? notice;
+
+  return (
+    <AuthShell title={wantsLink ? 'Choose a password' : 'Owner sign in'}>
+      <p className="body-text mt-5 text-cream/80">
+        {wantsLink
+          ? 'Enter the email address the board has on file for you. We\u2019ll send you a link to choose your password.'
+          : 'For invited owners, board members and building staff.'}
+      </p>
+      {message && <AuthError>{message}</AuthError>}
+      <form onSubmit={submit} className="mt-7">
+        <label className="block text-[15px] font-semibold text-cream">
+          Email
+          <input
+            type="email"
+            name="email"
+            autoComplete="username"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={authInputClass}
+          />
+        </label>
+        {!wantsLink && (
+          <label className="mt-5 block text-[15px] font-semibold text-cream">
+            Password
+            <input
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={authInputClass}
+            />
+          </label>
+        )}
+        <button type="submit" disabled={busy || loading} className={authButtonClass}>
+          {wantsLink ? (busy ? 'Sending\u2026' : 'Email me a link') : busy ? 'Signing in\u2026' : 'Sign in'}
+        </button>
+      </form>
+      <button type="button" onClick={() => show(wantsLink ? 'sign-in' : 'link')} className={`${authLinkClass} mt-8`}>
+        {wantsLink ? 'Back to sign in' : 'First time here, or forgot your password?'}
+      </button>
+    </AuthShell>
   );
 }
