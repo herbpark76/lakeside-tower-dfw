@@ -80,7 +80,7 @@ export const galleryPhotos: GalleryPhoto[] = [
   {
     src: 'village-daylight',
     alt: 'Daytime dining at Lakeside Village',
-    caption: 'Lunch downstairs',
+    caption: 'Lunch in the Village',
     category: 'The Village',
     orientation: 'landscape',
     span: 'normal',
